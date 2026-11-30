@@ -20,7 +20,7 @@ disease_decision_problem
 sentinel_surveillance_channel
 ```
 
-## Domain Exceptions (ADR 0013)
+## Domain Exceptions
 
 ```@docs
 EpidemiologyError

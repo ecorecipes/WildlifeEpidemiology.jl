@@ -22,8 +22,7 @@ function tutorial_pages()
     end
 end
 
-reference = Any["Categorical Blueprint" => "categorical.md",
-                "API Reference" => ["Thermal Curves & Next-Generation Matrices" => "api/thermal_ngm.md",
+reference = Any["API Reference" => ["Thermal Curves & Next-Generation Matrices" => "api/thermal_ngm.md",
                                     "Multi-Host & Macroparasite Dynamics" => "api/multihost_macroparasite.md",
                                     "Vector-Borne, CWD Prion, Coinfection & Networks" => "api/vector_prion_network.md",
                                     "Management Actions, Extensions & Exceptions" => "api/interfaces_errors.md"]]

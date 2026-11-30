@@ -1,4 +1,4 @@
-# Typed domain exceptions for WildlifeEpidemiology (ADR 0013).
+# Typed domain exceptions for WildlifeEpidemiology.
 
 """
     EpidemiologyError <: Exception

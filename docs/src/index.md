@@ -1,7 +1,7 @@
 # WildlifeEpidemiology.jl
 
-**`WildlifeEpidemiology.jl`** is the Catlab-free core wildlife disease ecology and
-epidemiological modelling package of the `ecorecipes` Julia 1.13 ecosystem (ADR 0009).
+**`WildlifeEpidemiology.jl`** is a wildlife disease ecology and epidemiological modelling
+package in the `ecorecipes` Julia 1.13 ecosystem.
 
 ## Overview
 
@@ -38,10 +38,10 @@ epidemiological modelling package of the `ecorecipes` Julia 1.13 ecosystem (ADR 
 
 ## Architecture and ecosystem integration
 
-`WildlifeEpidemiology.jl` follows **ADR 0009**: the core package is strictly Catlab-free
-(zero `Catlab`, `GATlab`, or `ACSets` dependencies) and solver-free (built-in fixed-step
-RK4 and exact seeded continuous-time Gillespie SSA in core). Optional weak-dependency
-extensions integrate seamlessly with:
+`WildlifeEpidemiology.jl` includes a built-in fixed-step RK4 integrator for deterministic
+compartmental ODEs and an exact seeded continuous-time Gillespie stochastic simulation
+algorithm (SSA) for network epidemics. Optional weak-dependency extensions integrate
+seamlessly with:
 
 - `ResilienceCore.jl`: `ResilienceCore.linearise` via `ForwardDiff.jacobian` on
   [`MultiHostEnvModel`](@ref), [`AndersonMayMacroparasiteModel`](@ref),

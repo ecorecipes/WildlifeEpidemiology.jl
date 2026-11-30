@@ -1,4 +1,4 @@
-# Internal fixed-step RK4 integrator and spectral helpers (solver-free core).
+# Internal fixed-step RK4 integrator and spectral helpers.
 
 function _validate_tspan_dt(tspan::Tuple{Real,Real}, dt::Real)
     t0 = Float64(tspan[1])

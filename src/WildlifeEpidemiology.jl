@@ -1,8 +1,8 @@
 """
     WildlifeEpidemiology
 
-Catlab-free core wildlife disease ecology and epidemiological modelling package of the
-`ecorecipes` Julia 1.13 ecosystem (ADR 0009).
+Wildlife disease ecology and epidemiological modelling package for the `ecorecipes`
+Julia 1.13 ecosystem.
 
 Provides:
 - **Thermal Performance Curves (TPCs) & climate-driven \$R_0(T)\$** (Brière et al. 1999;
@@ -62,7 +62,7 @@ using SpecialFunctions: loggamma
 using Statistics: mean, std
 using Tables: Tables
 
-# Exceptions (ADR 0013)
+# Domain exceptions
 export EpidemiologyError, ThermalDomainError, TransmissionDomainError,
        MissingEpidemiologyExtensionError
 
