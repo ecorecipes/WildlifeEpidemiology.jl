@@ -22,6 +22,7 @@ using Tables
     include("test_thermal.jl")
     include("test_ngm.jl")
     include("test_multihost_macro.jl")
+    include("test_hardening.jl")
     include("test_vector_prion_coinf_net.jl")
     include("test_extensions.jl")
     include("test_algebraic_laws.jl")

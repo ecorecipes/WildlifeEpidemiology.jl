@@ -603,3 +603,279 @@ function thermal_r0_curve(temperatures::AbstractVector{<:Real};
                              generation_convention === :next_generation)
     return thermal_r0_curve(fn, temperatures)
 end
+
+# ------------------------------------------------------------------------------
+# Pathogen-vs-probiotic thermal mismatch & thermal refuge analysis
+# ------------------------------------------------------------------------------
+
+struct _ThermalMarginCallable{FP,FB}
+    pathogen_tpc::FP
+    probiotic_tpc::FB
+    path_scale::Float64
+    prob_scale::Float64
+end
+
+function (fn::_ThermalMarginCallable)(T::Real)
+    Tf = Float64(T)
+    p_path = max(0.0, Float64(_eval_trait(fn.pathogen_tpc, Tf)))
+    p_prob = max(0.0, Float64(_eval_trait(fn.probiotic_tpc, Tf)))
+    return p_prob * fn.prob_scale - p_path * fn.path_scale
+end
+
+function _tpc_peak_info(tpc::AbstractTPC, ::AbstractVector{Float64})
+    opt = tpc_optimum(tpc)
+    return opt.Topt, opt.rmax
+end
+
+function _tpc_peak_info(tpc, Ts::AbstractVector{Float64})
+    vals = Float64[max(0.0, Float64(_eval_trait(tpc, T))) for T in Ts]
+    idx = argmax(vals)
+    return Ts[idx], vals[idx]
+end
+
+"""
+    thermal_mismatch(pathogen_tpc, probiotic_tpc, T::Real;
+                     normalize = true,
+                     pathogen_rmax = nothing,
+                     probiotic_rmax = nothing) -> NamedTuple
+
+Quantify pathogen-versus-probiotic thermal performance mismatch at temperature `T` (°C)
+for thermal performance curves `pathogen_tpc` and `probiotic_tpc` (each an
+[`AbstractTPC`](@ref) or callable `T -> Real`), capturing cold- or warm-temperature
+thermal refuges where a pathogen outperforms a protective skin or gut probiotic (for
+example cold-adapted *Batrachochytrium salamandrivorans* at ~12.4 °C versus mesophilic
+amphibian skin probiotics).
+
+Returns a `NamedTuple` with fields:
+- `temperature::Float64`: evaluation temperature `T` (°C).
+- `pathogen_performance::Float64`: raw pathogen performance `r_path(T) >= 0`.
+- `probiotic_performance::Float64`: raw probiotic performance `r_prob(T) >= 0`.
+- `relative_pathogen::Float64`: peak-normalised pathogen performance `r_path(T) / r_path_max`.
+- `relative_probiotic::Float64`: peak-normalised probiotic performance `r_prob(T) / r_prob_max`.
+- `advantage::Float64`: raw probiotic minus pathogen performance `r_prob(T) - r_path(T)`.
+- `relative_margin::Float64`: normalised margin `relative_probiotic - relative_pathogen`.
+- `mismatch_index::Float64`: bounded index in `[-1, 1]` equal to
+  `(b - a) / (b + a)` (using normalised performances when `normalize = true`, or raw
+  performances when `normalize = false`); `+1` indicates pure probiotic advantage, `-1`
+  indicates an unopposed pathogen thermal refuge, and `0` indicates thermal parity.
+- `performance_ratio::Float64`: raw ratio `r_prob(T) / r_path(T)` (`Inf` when `r_path == 0`
+  and `r_prob > 0`; `1.0` when both are `0`).
+- `pathogen_refuge::Bool`: `true` when the pathogen strictly outperforms the probiotic at
+  `T` (on the normalised scale if `normalize = true`, or raw scale if `normalize = false`).
+"""
+function thermal_mismatch(pathogen_tpc, probiotic_tpc, T::Real;
+                          normalize::Bool=true,
+                          pathogen_rmax::Union{Nothing,Real}=nothing,
+                          probiotic_rmax::Union{Nothing,Real}=nothing)
+    Tf = Float64(T)
+    isfinite(Tf) ||
+        throw(ThermalDomainError("temperature T must be finite, got $T"; parameter=:T))
+    p_path = max(0.0, Float64(_eval_trait(pathogen_tpc, Tf)))
+    p_prob = max(0.0, Float64(_eval_trait(probiotic_tpc, Tf)))
+
+    rmax_path = if pathogen_rmax !== nothing
+        v = Float64(pathogen_rmax)
+        (isfinite(v) && v > 0.0) ||
+            throw(ThermalDomainError("pathogen_rmax must be finite and positive, got $pathogen_rmax";
+                                     parameter=:pathogen_rmax))
+        v
+    elseif pathogen_tpc isa AbstractTPC
+        tpc_optimum(pathogen_tpc).rmax
+    else
+        1.0
+    end
+
+    rmax_prob = if probiotic_rmax !== nothing
+        v = Float64(probiotic_rmax)
+        (isfinite(v) && v > 0.0) ||
+            throw(ThermalDomainError("probiotic_rmax must be finite and positive, got $probiotic_rmax";
+                                     parameter=:probiotic_rmax))
+        v
+    elseif probiotic_tpc isa AbstractTPC
+        tpc_optimum(probiotic_tpc).rmax
+    else
+        1.0
+    end
+
+    rel_path = rmax_path > 0.0 ? (p_path / rmax_path) : 0.0
+    rel_prob = rmax_prob > 0.0 ? (p_prob / rmax_prob) : 0.0
+    adv = p_prob - p_path
+    rel_margin = rel_prob - rel_path
+
+    a_cmp = normalize ? rel_path : p_path
+    b_cmp = normalize ? rel_prob : p_prob
+    denom = a_cmp + b_cmp
+    idx = denom > 0.0 ? ((b_cmp - a_cmp) / denom) : 0.0
+    ratio = p_path > 0.0 ? (p_prob / p_path) : (p_prob > 0.0 ? Inf : 1.0)
+    refuge = (a_cmp > b_cmp + 1e-15) && (a_cmp > 0.0)
+
+    return (; temperature=Tf,
+            pathogen_performance=p_path,
+            probiotic_performance=p_prob,
+            relative_pathogen=rel_path,
+            relative_probiotic=rel_prob,
+            advantage=adv,
+            relative_margin=rel_margin,
+            mismatch_index=idx,
+            performance_ratio=ratio,
+            pathogen_refuge=refuge)
+end
+
+"""
+    thermal_mismatch_curve(pathogen_tpc, probiotic_tpc, Ts::AbstractVector{<:Real};
+                           normalize = true) -> NamedTuple
+
+Evaluate [`thermal_mismatch`](@ref) across a strictly increasing temperature grid `Ts` (°C)
+and identify contiguous pathogen thermal-refuge windows where the pathogen outperforms the
+probiotic.
+
+Returns a `NamedTuple` with fields:
+- `temperatures::Vector{Float64}`: temperature grid (°C).
+- `pathogen_performance::Vector{Float64}`: raw pathogen TPC values.
+- `probiotic_performance::Vector{Float64}`: raw probiotic TPC values.
+- `relative_pathogen::Vector{Float64}`: peak-normalised pathogen performance in `[0, 1]`.
+- `relative_probiotic::Vector{Float64}`: peak-normalised probiotic performance in `[0, 1]`.
+- `advantage::Vector{Float64}`: raw `probiotic_performance - pathogen_performance`.
+- `relative_margin::Vector{Float64}`: `relative_probiotic - relative_pathogen`.
+- `mismatch_index::Vector{Float64}`: bounded mismatch index in `[-1, 1]`.
+- `performance_ratio::Vector{Float64}`: raw `probiotic / pathogen` ratio.
+- `pathogen_refuge_mask::BitVector`: `true` at temperatures where pathogen outperforms probiotic.
+- `refuge_windows::Vector{Tuple{Float64,Float64}}`: contiguous `(T_low, T_high)` thermal
+  refuge intervals with bisected crossover boundaries.
+- `cold_refuge::Union{Nothing,Tuple{Float64,Float64}}`: pathogen refuge window below the
+  probiotic optimum `probiotic_Topt` (or `nothing` if absent).
+- `warm_refuge::Union{Nothing,Tuple{Float64,Float64}}`: pathogen refuge window above
+  `probiotic_Topt` (or `nothing` if absent).
+- `crossover_temperatures::Vector{Float64}`: bisected thermal-parity temperatures where
+  probiotic and pathogen performance intersect.
+- `pathogen_Topt::Float64`: pathogen thermal optimum (°C).
+- `probiotic_Topt::Float64`: probiotic thermal optimum (°C).
+- `topt_shift::Float64`: `probiotic_Topt - pathogen_Topt` (°C; positive when the pathogen
+  is colder-adapted than the probiotic).
+- `refuge_fraction::Float64`: fraction of the evaluated temperature span occupied by
+  pathogen thermal-refuge windows.
+"""
+function thermal_mismatch_curve(pathogen_tpc, probiotic_tpc,
+                                Ts::AbstractVector{<:Real};
+                                normalize::Bool=true)
+    length(Ts) >= 3 ||
+        throw(ThermalDomainError("Ts must contain at least 3 temperature points";
+                                 parameter=:Ts))
+    temps = Float64.(Ts)
+    all(isfinite, temps) ||
+        throw(ThermalDomainError("Ts must all be finite"; parameter=:Ts))
+    issorted(temps; lt=(<=)) ||
+        throw(ThermalDomainError("Ts must be strictly increasing"; parameter=:Ts))
+
+    path_topt, path_rmax = _tpc_peak_info(pathogen_tpc, temps)
+    prob_topt, prob_rmax = _tpc_peak_info(probiotic_tpc, temps)
+    p_rmax = path_rmax > 0.0 ? path_rmax : 1.0
+    b_rmax = prob_rmax > 0.0 ? prob_rmax : 1.0
+
+    n = length(temps)
+    path_perf = Vector{Float64}(undef, n)
+    prob_perf = Vector{Float64}(undef, n)
+    rel_path = Vector{Float64}(undef, n)
+    rel_prob = Vector{Float64}(undef, n)
+    adv = Vector{Float64}(undef, n)
+    rel_m = Vector{Float64}(undef, n)
+    idx_v = Vector{Float64}(undef, n)
+    ratio_v = Vector{Float64}(undef, n)
+    refuge_mask = falses(n)
+    active_margin = Vector{Float64}(undef, n)
+
+    for k in 1:n
+        pt = thermal_mismatch(pathogen_tpc, probiotic_tpc, temps[k];
+                              normalize, pathogen_rmax=p_rmax, probiotic_rmax=b_rmax)
+        path_perf[k] = pt.pathogen_performance
+        prob_perf[k] = pt.probiotic_performance
+        rel_path[k] = pt.relative_pathogen
+        rel_prob[k] = pt.relative_probiotic
+        adv[k] = pt.advantage
+        rel_m[k] = pt.relative_margin
+        idx_v[k] = pt.mismatch_index
+        ratio_v[k] = pt.performance_ratio
+        refuge_mask[k] = pt.pathogen_refuge
+        active_margin[k] = normalize ? pt.relative_margin : pt.advantage
+    end
+
+    margin_fn = _ThermalMarginCallable(pathogen_tpc, probiotic_tpc,
+                                       normalize ? (1.0 / p_rmax) : 1.0,
+                                       normalize ? (1.0 / b_rmax) : 1.0)
+
+    crossovers = Float64[]
+    for k in 1:(n - 1)
+        m1 = active_margin[k]
+        m2 = active_margin[k + 1]
+        if m1 < -1e-15 && m2 > 1e-15
+            push!(crossovers,
+                  _bisect_monotone(margin_fn, temps[k], temps[k + 1], 0.0, true))
+        elseif m1 > 1e-15 && m2 < -1e-15
+            push!(crossovers,
+                  _bisect_monotone(margin_fn, temps[k], temps[k + 1], 0.0, false))
+        end
+    end
+
+    refuge_windows = Tuple{Float64,Float64}[]
+    k = 1
+    while k <= n
+        if refuge_mask[k]
+            k_lo = k
+            while k < n && refuge_mask[k + 1]
+                k += 1
+            end
+            k_hi = k
+            w_lo = if k_lo > 1 && active_margin[k_lo - 1] > 1e-15
+                _bisect_monotone(margin_fn, temps[k_lo - 1], temps[k_lo], 0.0, false)
+            else
+                temps[k_lo]
+            end
+            w_hi = if k_hi < n && active_margin[k_hi + 1] > 1e-15
+                _bisect_monotone(margin_fn, temps[k_hi], temps[k_hi + 1], 0.0, true)
+            else
+                temps[k_hi]
+            end
+            push!(refuge_windows, (w_lo, w_hi))
+        end
+        k += 1
+    end
+
+    t_ref = isfinite(prob_topt) ? prob_topt : 0.5 * (temps[1] + temps[end])
+    cold_refuge = nothing
+    warm_refuge = nothing
+    for w in refuge_windows
+        mid = 0.5 * (w[1] + w[2])
+        if mid < t_ref
+            if cold_refuge === nothing || (w[2] - w[1]) > (cold_refuge[2] - cold_refuge[1])
+                cold_refuge = w
+            end
+        else
+            if warm_refuge === nothing || (w[2] - w[1]) > (warm_refuge[2] - warm_refuge[1])
+                warm_refuge = w
+            end
+        end
+    end
+
+    span = temps[end] - temps[1]
+    ref_width = isempty(refuge_windows) ? 0.0 : sum(w[2] - w[1] for w in refuge_windows)
+    ref_frac = span > 0.0 ? clamp(ref_width / span, 0.0, 1.0) : 0.0
+
+    return (; temperatures=temps,
+            pathogen_performance=path_perf,
+            probiotic_performance=prob_perf,
+            relative_pathogen=rel_path,
+            relative_probiotic=rel_prob,
+            advantage=adv,
+            relative_margin=rel_m,
+            mismatch_index=idx_v,
+            performance_ratio=ratio_v,
+            pathogen_refuge_mask=refuge_mask,
+            refuge_windows=refuge_windows,
+            cold_refuge=cold_refuge,
+            warm_refuge=warm_refuge,
+            crossover_temperatures=crossovers,
+            pathogen_Topt=path_topt,
+            probiotic_Topt=prob_topt,
+            topt_shift=prob_topt - path_topt,
+            refuge_fraction=ref_frac)
+end

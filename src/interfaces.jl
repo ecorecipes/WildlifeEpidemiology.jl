@@ -377,7 +377,9 @@ function with_parameters(model::MultiHostEnvModel, θ::NamedTuple)
                              biosecurity_reduction=get(θ, :biosecurity_reduction,
                                                        model.biosecurity_reduction),
                              has_environment=model.has_environment,
-                             initial_state=get(θ, :initial_state, model.initial_state))
+                             initial_state=get(θ, :initial_state, model.initial_state),
+                             beta_fn=get(θ, :beta_fn, model.beta_fn),
+                             env_decay_fn=get(θ, :env_decay_fn, model.env_decay_fn))
 end
 
 function apply_action(model::MultiHostEnvModel, action::VaccinationAction)
@@ -460,6 +462,199 @@ function parameter_draws(model::MultiHostEnvModel)
 end
 
 draw_weights(::MultiHostEnvModel) = Float64[1.0]
+
+function _resolve_multihost_species_idx(sim::MultiHostSimulation, species::Integer)
+    m = length(sim.model.species_names)
+    idx = Int(species)
+    (1 <= idx <= m) || throw(BoundsError(sim.model.species_names, idx))
+    return idx
+end
+
+function _resolve_multihost_species_idx(sim::MultiHostSimulation, species::Symbol)
+    idx = findfirst(==(species), sim.model.species_names)
+    idx === nothing &&
+        throw(ArgumentError("species :$species not found in $(sim.model.species_names)"))
+    return idx
+end
+
+function _multihost_compartment_matrix(sim::MultiHostSimulation, compartment::Symbol)
+    if compartment === :I
+        return sim.I
+    elseif compartment === :S
+        return sim.S
+    elseif compartment === :R
+        return sim.R
+    elseif compartment === :E
+        sim.E === nothing &&
+            throw(ArgumentError("compartment :E is only available for :SEIR MultiHostSimulation"))
+        return sim.E
+    elseif compartment === :total || compartment === :N
+        return sim.total_population
+    end
+    return throw(ArgumentError("compartment must be :I, :S, :E, :R, :total, or :N, got :$compartment"))
+end
+
+function species_trajectory(sim::MultiHostSimulation, species::Union{Integer,Symbol};
+                            compartment::Symbol=:I)
+    if species === :W
+        sim.W === nothing &&
+            throw(ArgumentError("environmental reservoir :W is not enabled in this MultiHostSimulation"))
+        return copy(sim.W)
+    end
+    idx = _resolve_multihost_species_idx(sim, species)
+    mat = _multihost_compartment_matrix(sim, compartment)
+    return copy(mat[:, idx])
+end
+
+function final_abundance(sim::MultiHostSimulation, species::Union{Integer,Symbol};
+                         compartment::Symbol=:I)
+    if species === :W
+        sim.W === nothing &&
+            throw(ArgumentError("environmental reservoir :W is not enabled in this MultiHostSimulation"))
+        return sim.W[end]
+    end
+    idx = _resolve_multihost_species_idx(sim, species)
+    mat = _multihost_compartment_matrix(sim, compartment)
+    return mat[end, idx]
+end
+
+function final_abundance(sim::MultiHostSimulation; compartment::Symbol=:I)
+    mat = _multihost_compartment_matrix(sim, compartment)
+    nms = sim.model.species_names
+    out = Dict{Symbol,Float64}()
+    sizehint!(out, length(nms))
+    for i in eachindex(nms)
+        out[nms[i]] = mat[end, i]
+    end
+    return out
+end
+
+# --- SymbiontHostModel adapter verbs & trajectory accessors ---
+
+function with_parameters(model::SymbiontHostModel, θ::NamedTuple)
+    isempty(θ) && return model
+    return SymbiontHostModel(;
+                             beta=get(θ, :beta, model.beta),
+                             gamma=get(θ, :gamma, model.gamma),
+                             dosing_rate=get(θ, :dosing_rate, model.dosing_rate),
+                             beta_p=get(θ, :beta_p, model.beta_p),
+                             delta_p=get(θ, :delta_p, model.delta_p),
+                             efficacy=get(θ, :efficacy, model.efficacy),
+                             transmission_mode=get(θ, :transmission_mode,
+                                                   model.transmission_mode),
+                             mu=get(θ, :mu, model.mu),
+                             recruitment=get(θ, :recruitment, model.recruitment),
+                             alpha=get(θ, :alpha, model.alpha),
+                             shedding=get(θ, :shedding, model.shedding),
+                             env_transmission=get(θ, :env_transmission,
+                                                  model.env_transmission),
+                             env_decay=get(θ, :env_decay, model.env_decay),
+                             has_environment=model.has_environment,
+                             pathogen_tpc=get(θ, :pathogen_tpc, model.pathogen_tpc),
+                             probiotic_tpc=get(θ, :probiotic_tpc, model.probiotic_tpc),
+                             temperature=get(θ, :temperature, model.temperature),
+                             initial_state=get(θ, :initial_state, model.initial_state))
+end
+
+function apply_action(model::SymbiontHostModel, action::TreatmentAction)
+    return with_parameters(model, (; gamma=model.gamma + action.rate))
+end
+
+function apply_action(model::SymbiontHostModel, action::BiosecurityAction)
+    return with_parameters(model, (; shedding=model.shedding * (1.0 - action.reduction)))
+end
+
+function apply_action(model::SymbiontHostModel, action::CompositeDiseaseAction)
+    cur = model
+    for sub in action.actions
+        cur = apply_action(cur, sub)
+    end
+    return cur
+end
+
+apply_action(model::SymbiontHostModel, action::NamedTuple) = with_parameters(model, action)
+
+function simulate(model::SymbiontHostModel; rng::AbstractRNG=Xoshiro(1),
+                  tspan::Tuple{Real,Real}=(0.0, 100.0), dt::Real=0.05)
+    _ = rng
+    return simulate_symbiont_host(model; tspan, dt)
+end
+
+function outcome(sim::SymbiontHostSimulation)
+    final_N = sim.total_population[end]
+    final_I = sim.I[end]
+    final_P = sim.P[end]
+    final_prev = final_N > 0.0 ? (final_I / final_N) : 0.0
+    final_E = sim.E === nothing ? 0.0 : sim.E[end]
+    r0 = symbiont_invasion_r0(sim.model).r0
+    return (; final_host_density=final_N, final_colonised=final_P,
+            final_symbiont_fraction=sim.symbiont_fraction[end],
+            final_infected=final_I, peak_infected=maximum(sim.I),
+            final_prevalence=final_prev, final_environment=final_E, r0)
+end
+
+function parameter_draws(model::SymbiontHostModel)
+    return (; beta=[model.beta], gamma=[model.gamma], dosing_rate=[model.dosing_rate],
+            efficacy=[model.efficacy], temperature=[model.temperature])
+end
+
+draw_weights(::SymbiontHostModel) = Float64[1.0]
+
+function species_trajectory(sim::SymbiontHostSimulation, comp::Symbol)
+    if comp === :S
+        return copy(sim.S)
+    elseif comp === :P
+        return copy(sim.P)
+    elseif comp === :I
+        return copy(sim.I)
+    elseif comp === :E
+        sim.E === nothing &&
+            throw(ArgumentError("environmental pool :E is not enabled in this SymbiontHostSimulation"))
+        return copy(sim.E)
+    elseif comp === :total || comp === :N || comp === :host
+        return copy(sim.total_population)
+    end
+    return throw(ArgumentError("unknown SymbiontHostSimulation compartment :$comp; expected :S, :P, :I, :E, :total, :N, or :host"))
+end
+
+function species_trajectory(sim::SymbiontHostSimulation, idx::Integer)
+    dim = size(sim.states, 2)
+    i = Int(idx)
+    (1 <= i <= dim) || throw(BoundsError(1:dim, i))
+    return copy(sim.states[:, i])
+end
+
+function final_abundance(sim::SymbiontHostSimulation, comp::Symbol)
+    if comp === :S
+        return sim.S[end]
+    elseif comp === :P
+        return sim.P[end]
+    elseif comp === :I
+        return sim.I[end]
+    elseif comp === :E
+        sim.E === nothing &&
+            throw(ArgumentError("environmental pool :E is not enabled in this SymbiontHostSimulation"))
+        return sim.E[end]
+    elseif comp === :total || comp === :N || comp === :host
+        return sim.total_population[end]
+    end
+    return throw(ArgumentError("unknown SymbiontHostSimulation compartment :$comp; expected :S, :P, :I, :E, :total, :N, or :host"))
+end
+
+function final_abundance(sim::SymbiontHostSimulation, idx::Integer)
+    dim = size(sim.states, 2)
+    i = Int(idx)
+    (1 <= i <= dim) || throw(BoundsError(1:dim, i))
+    return sim.states[end, i]
+end
+
+function final_abundance(sim::SymbiontHostSimulation)
+    out = Dict{Symbol,Float64}(:S => sim.S[end], :P => sim.P[end], :I => sim.I[end])
+    if sim.E !== nothing
+        out[:E] = sim.E[end]
+    end
+    return out
+end
 
 # --- CWDPrionModel adapter verbs ---
 
@@ -923,6 +1118,15 @@ function Tables.rows(sim::MultiHostSimulation)
              W=sim.W === nothing ? 0.0 : sim.W[k]) for k in eachindex(sim.times)]
 end
 
+Tables.istable(::Type{SymbiontHostSimulation}) = true
+Tables.rowaccess(::Type{SymbiontHostSimulation}) = true
+function Tables.rows(sim::SymbiontHostSimulation)
+    return [(; time=sim.times[k], S=sim.S[k], P=sim.P[k], I=sim.I[k],
+             E=sim.E === nothing ? 0.0 : sim.E[k],
+             total_population=sim.total_population[k],
+             symbiont_fraction=sim.symbiont_fraction[k]) for k in eachindex(sim.times)]
+end
+
 Tables.istable(::Type{DilutionSweepResult}) = true
 Tables.rowaccess(::Type{DilutionSweepResult}) = true
 function Tables.rows(d::DilutionSweepResult)
@@ -1031,6 +1235,24 @@ function Base.show(io::IO, m::MultiHostEnvModel)
     return print(io, "MultiHostEnvModel(", length(m.species_names), " species, :",
                  m.compartment_type, ", :", m.transmission_mode, ", env=",
                  m.has_environment, ")")
+end
+
+function Base.show(io::IO, p::PulseEvent)
+    return print(io, "PulseEvent(time=", _fmt_epi(p.time), ")")
+end
+
+function Base.show(io::IO, m::SymbiontHostModel)
+    return print(io, "SymbiontHostModel(:", m.transmission_mode, ", beta=",
+                 _fmt_epi(m.beta), ", gamma=", _fmt_epi(m.gamma), ", efficacy=",
+                 _fmt_epi(m.efficacy), ", T=", _fmt_epi(m.temperature), " °C, env=",
+                 m.has_environment, ")")
+end
+
+function Base.show(io::IO, s::SymbiontHostSimulation)
+    return print(io, "SymbiontHostSimulation(", length(s.times), " steps, t=[",
+                 _fmt_epi(s.times[1]), ", ", _fmt_epi(s.times[end]), "], final_I=",
+                 _fmt_epi(s.I[end]), ", final_P_frac=",
+                 _fmt_epi(s.symbiont_fraction[end]), ")")
 end
 
 function Base.show(io::IO, m::AndersonMayMacroparasiteModel)

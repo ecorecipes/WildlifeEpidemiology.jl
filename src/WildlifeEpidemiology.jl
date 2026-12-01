@@ -9,16 +9,20 @@ Provides:
   Schoolfield et al. 1981; Mordecai et al. 2013, 2017): [`BriereTPC`](@ref),
   [`QuadraticTPC`](@ref), [`GaussianTPC`](@ref), [`SharpeSchoolfieldTPC`](@ref),
   [`evaluate_tpc`](@ref), [`tpc_optimum`](@ref), [`tpc_thermal_breadth`](@ref),
-  [`tpc_derivative`](@ref), and [`thermal_r0_curve`](@ref).
+  [`tpc_derivative`](@ref), [`thermal_r0_curve`](@ref), [`thermal_mismatch`](@ref), and
+  [`thermal_mismatch_curve`](@ref).
 - **Next-Generation Matrix, Type-Reproduction & Seasonal Floquet \$R_0\$** (Diekmann,
   Heesterbeek & Roberts 2010; Roberts & Heesterbeek 2003; Bacaër & Guernaoui 2006; Wang &
   Zhao 2008): [`next_generation_matrix`](@ref), [`type_reproduction_number`](@ref),
   [`seasonal_floquet_r0`](@ref), [`critical_vaccination_fraction`](@ref), and
   [`critical_culling_threshold`](@ref).
-- **Multi-host & environmental-pool transmission** (Dobson 2004; Keesing et al. 2006; Tien
-  & Earn 2010): [`MultiHostEnvModel`](@ref), [`multihost_dfe`](@ref),
-  [`multihost_rhs`](@ref), [`simulate_multihost`](@ref), [`multihost_ngm`](@ref), and
-  [`dilution_effect_sweep`](@ref).
+- **Multi-host, environmental-pool & host–symbiont transmission** (Dobson 2004; Keesing et
+  al. 2006; Tien & Earn 2010): [`MultiHostEnvModel`](@ref), [`MultiHostSimulation`](@ref),
+  [`PulseEvent`](@ref), [`multihost_dfe`](@ref), [`multihost_rhs`](@ref),
+  [`simulate_multihost`](@ref), [`multihost_ngm`](@ref), [`multihost_floquet_r0`](@ref),
+  [`dilution_effect_sweep`](@ref), [`SymbiontHostModel`](@ref),
+  [`SymbiontHostSimulation`](@ref), [`simulate_symbiont_host`](@ref), and
+  [`symbiont_invasion_r0`](@ref).
 - **Anderson & May (1978) macroparasite host–parasite dynamics**:
   [`AndersonMayMacroparasiteModel`](@ref), [`macroparasite_r0`](@ref),
   [`macroparasite_thresholds`](@ref), [`macroparasite_burden_distribution`](@ref),
@@ -50,8 +54,8 @@ module WildlifeEpidemiology
 
 using Distributions: NegativeBinomial
 using EcologicalInterfaces: AbstractEcologicalAction, NoIntervention, no_intervention
-import EcologicalInterfaces: apply_action, draw_weights, outcome, parameter_draws, simulate,
-                             with_parameters
+import EcologicalInterfaces: apply_action, draw_weights, final_abundance, outcome,
+                             parameter_draws, simulate, species_trajectory, with_parameters
 using ForwardDiff: ForwardDiff
 using Graphs: AbstractGraph, SimpleGraph, add_edge!, dst, edges, ne, neighbors, nv, src
 using LinearAlgebra: Diagonal, I, Symmetric, dot, eigen, eigvals, inv, issuccess, lu, mul!,
@@ -66,20 +70,22 @@ using Tables: Tables
 export EpidemiologyError, ThermalDomainError, TransmissionDomainError,
        MissingEpidemiologyExtensionError
 
-# Thermal performance curves & climate-driven R0(T)
+# Thermal performance curves, climate-driven R0(T) & thermal mismatch
 export AbstractTPC, BriereTPC, QuadraticTPC, GaussianTPC, SharpeSchoolfieldTPC,
        ThermalR0Curve, evaluate_tpc, tpc_optimum, tpc_thermal_breadth, tpc_derivative,
-       thermal_r0_curve
+       thermal_r0_curve, thermal_mismatch, thermal_mismatch_curve
 
 # Next-generation matrix, type-reproduction & seasonal Floquet R0
 export NextGenerationMatrix, TypeReproductionResult, SeasonalFloquetResult,
        next_generation_matrix, type_reproduction_number, seasonal_floquet_r0,
        critical_vaccination_fraction, critical_culling_threshold
 
-# Multi-host & environmental-pool transmission
-export MultiHostEnvModel, MultiHostSimulation, DilutionSweepResult,
+# Multi-host, environmental-pool, pulsed interventions & host-symbiont transmission
+export PulseEvent, MultiHostEnvModel, MultiHostSimulation, DilutionSweepResult,
        multihost_dfe, multihost_rhs, simulate_multihost, multihost_ngm,
-       dilution_effect_sweep
+       multihost_floquet_r0, dilution_effect_sweep
+export SymbiontHostModel, SymbiontHostSimulation, simulate_symbiont_host,
+       symbiont_invasion_r0
 
 # Anderson & May macroparasite dynamics
 export AndersonMayMacroparasiteModel, MacroparasiteSimulation,
@@ -106,13 +112,15 @@ export VaccinationAction, CullingAction, BiosecurityAction, TreatmentAction,
        sentinel_detection_probabilities,
        epidemic_ode_problem, disease_decision_problem, sentinel_surveillance_channel
 export AbstractEcologicalAction, NoIntervention, no_intervention,
-       with_parameters, apply_action, simulate, outcome, parameter_draws, draw_weights
+       with_parameters, apply_action, simulate, outcome, parameter_draws, draw_weights,
+       species_trajectory, final_abundance
 
 include("errors.jl")
 include("rk4.jl")
 include("thermal.jl")
 include("ngm.jl")
 include("multihost.jl")
+include("symbiont.jl")
 include("macroparasite.jl")
 include("vector_prion.jl")
 include("coinfection_network.jl")

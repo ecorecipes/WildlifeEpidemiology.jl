@@ -1,7 +1,7 @@
 name = "WildlifeEpidemiology"
 uuid = "ad171b5c-788d-4677-95a8-45fce9b447bb"
 authors = ["Simon Frost <sdwfrost@gmail.com>"]
-version = "0.1.0"
+version = "0.1.1"
 
 [deps]
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
@@ -41,7 +41,7 @@ EcologicalInterfaces = "0.1"
 EcologicalMonitoring = "0.1"
 ForwardDiff = "1"
 Graphs = "1"
-JSON = "1"
+JSON = "0.21, 1"
 LinearAlgebra = "1"
 Logging = "1"
 Random = "1"

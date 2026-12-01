@@ -14,6 +14,8 @@ tpc_optimum
 tpc_thermal_breadth
 tpc_derivative
 thermal_r0_curve
+thermal_mismatch
+thermal_mismatch_curve
 ```
 
 ## Next-Generation Matrix, Type-Reproduction & Seasonal Floquet $R_0$

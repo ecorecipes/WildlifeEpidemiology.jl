@@ -255,7 +255,8 @@ Compute the exact **invasion reproduction number** `R_{0, inv | resident}` (for 
 `R_{0, 2|1}` when `resident = 1`) via the Next-Generation Matrix of the invading pathogen
 evaluated at the resident pathogen's endemic equilibrium.
 
-Returns `(; invasion_r0, r0_resident, r0_invader_alone, can_invade, ngm, resident_equilibrium)`.
+Returns `(; invasion_r0, r0, r0_resident, r0_invader_alone, can_invade, ngm, resident_equilibrium)`,
+where `r0` is a convenience alias equal to `invasion_r0`.
 """
 function coinfection_invasion_r0(model::CoinfectionModel; resident::Integer=1)
     eq = coinfection_resident_equilibrium(model; resident)
@@ -297,7 +298,7 @@ function coinfection_invasion_r0(model::CoinfectionModel; resident::Integer=1)
         inv_names = resident == 1 ? [:I2, :I12, :J12] : [:I1, :I12, :J21]
         ngm = next_generation_matrix(F, V; names=inv_names)
     end
-    return (; invasion_r0=ngm.r0, r0_resident=eq.r0_resident,
+    return (; invasion_r0=ngm.r0, r0=ngm.r0, r0_resident=eq.r0_resident,
             r0_invader_alone=r0_inv_alone, can_invade=ngm.r0 > 1.0, ngm,
             resident_equilibrium=eq)
 end

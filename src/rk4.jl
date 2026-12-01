@@ -1,4 +1,26 @@
-# Internal fixed-step RK4 integrator and spectral helpers.
+# Internal fixed-step RK4 integrator, discrete pulse events, and spectral helpers.
+
+"""
+    PulseEvent(time::Real, affect!)
+
+Discrete impulsive intervention applied at exact simulation timestamp `time` during
+fixed-step RK4 integration (for example pulsed vaccination, antimicrobial or probiotic
+dosing, or instantaneous culling).
+
+When integration spans `(t0, t1]` containing `time`, the solver splits the interval at
+`time`, advances up to `time`, invokes `affect!(u)` in place on the state vector `u`
+(enforcing finite nonnegative compartment invariants), and resumes integration from `time`.
+"""
+struct PulseEvent{F}
+    time::Float64
+    affect!::F
+    function PulseEvent(time::Real, affect!::F) where {F}
+        tf = Float64(time)
+        isfinite(tf) ||
+            throw(ArgumentError("PulseEvent time must be finite, got $time"))
+        return new{F}(tf, affect!)
+    end
+end
 
 function _validate_tspan_dt(tspan::Tuple{Real,Real}, dt::Real)
     t0 = Float64(tspan[1])
@@ -11,41 +33,149 @@ function _validate_tspan_dt(tspan::Tuple{Real,Real}, dt::Real)
     return t0, t1, h
 end
 
+function _rk4_step!(u::Vector{Float64}, u_tmp::Vector{Float64}, rhs_fn, t::Float64,
+                    h::Float64, clamp_nonnegative::Bool)
+    dim = length(u)
+    k1 = rhs_fn(u, t)
+    @inbounds for j in 1:dim
+        u_tmp[j] = u[j] + 0.5 * h * k1[j]
+    end
+    k2 = rhs_fn(u_tmp, t + 0.5 * h)
+    @inbounds for j in 1:dim
+        u_tmp[j] = u[j] + 0.5 * h * k2[j]
+    end
+    k3 = rhs_fn(u_tmp, t + 0.5 * h)
+    @inbounds for j in 1:dim
+        u_tmp[j] = u[j] + h * k3[j]
+    end
+    k4 = rhs_fn(u_tmp, t + h)
+    @inbounds for j in 1:dim
+        val = u[j] + (h / 6.0) * (k1[j] + 2.0 * k2[j] + 2.0 * k3[j] + k4[j])
+        u[j] = clamp_nonnegative ? max(0.0, val) : val
+    end
+    return u
+end
+
+function _pulse_time(p::PulseEvent)
+    return p.time
+end
+
 function _rk4_integrate(rhs_fn, u0::AbstractVector{<:Real}, tspan::Tuple{Real,Real},
-                        dt::Real; clamp_nonnegative::Bool=false)
+                        dt::Real; clamp_nonnegative::Bool=false,
+                        pulses::AbstractVector{<:PulseEvent}=PulseEvent[])
     t0, t1, h_req = _validate_tspan_dt(tspan, dt)
-    n_steps = max(1, ceil(Int, (t1 - t0) / h_req))
-    h = (t1 - t0) / n_steps
     dim = length(u0)
-    times = Vector{Float64}(undef, n_steps + 1)
-    states = Matrix{Float64}(undef, n_steps + 1, dim)
+
+    # Collect active pulses strictly inside (t0, t1] sorted stably by time
+    active = PulseEvent[]
+    if !isempty(pulses)
+        for p in pulses
+            if t0 < p.time <= t1
+                push!(active, p)
+            end
+        end
+    end
+
+    # Fast path when no active pulses fall in (t0, t1] (bit-identical to unpulsed RK4)
+    if isempty(active)
+        n_steps = max(1, ceil(Int, (t1 - t0) / h_req))
+        h = (t1 - t0) / n_steps
+        times = Vector{Float64}(undef, n_steps + 1)
+        states = Matrix{Float64}(undef, n_steps + 1, dim)
+        u = Float64.(u0)
+        times[1] = t0
+        for j in 1:dim
+            states[1, j] = u[j]
+        end
+        u_tmp = Vector{Float64}(undef, dim)
+        for step in 1:n_steps
+            t = t0 + (step - 1) * h
+            _rk4_step!(u, u_tmp, rhs_fn, t, h, clamp_nonnegative)
+            @inbounds for j in 1:dim
+                states[step + 1, j] = u[j]
+            end
+            times[step + 1] = step == n_steps ? t1 : (t0 + step * h)
+        end
+        return times, states
+    end
+
+    sort!(active; by=_pulse_time, alg=MergeSort)
+
+    # Group simultaneous pulses within floating-point tolerance
+    event_times = Float64[]
+    event_groups = Vector{Vector{PulseEvent}}()
+    for p in active
+        if isempty(event_times) ||
+           abs(p.time - event_times[end]) > 1e-14 * max(1.0, abs(event_times[end]))
+            push!(event_times, p.time)
+            push!(event_groups, PulseEvent[p])
+        else
+            push!(event_groups[end], p)
+        end
+    end
+
+    # Build sub-interval schedule (a, b, pulse_group_index_or_0)
+    seg_a = Float64[]
+    seg_b = Float64[]
+    seg_grp = Int[]
+    t_cur = t0
+    for (g_idx, t_ev) in enumerate(event_times)
+        if t_ev > t_cur
+            push!(seg_a, t_cur)
+            push!(seg_b, t_ev)
+            push!(seg_grp, g_idx)
+            t_cur = t_ev
+        end
+    end
+    if t_cur < t1
+        push!(seg_a, t_cur)
+        push!(seg_b, t1)
+        push!(seg_grp, 0)
+    end
+
+    seg_steps = Int[max(1, ceil(Int, (seg_b[k] - seg_a[k]) / h_req))
+                    for k in eachindex(seg_a)]
+    total_steps = sum(seg_steps)
+
+    times = Vector{Float64}(undef, total_steps + 1)
+    states = Matrix{Float64}(undef, total_steps + 1, dim)
     u = Float64.(u0)
+    u_tmp = Vector{Float64}(undef, dim)
+
+    row = 1
     times[1] = t0
-    for j in 1:dim
+    @inbounds for j in 1:dim
         states[1, j] = u[j]
     end
-    u_tmp = Vector{Float64}(undef, dim)
-    for step in 1:n_steps
-        t = t0 + (step - 1) * h
-        k1 = rhs_fn(u, t)
-        @inbounds for j in 1:dim
-            u_tmp[j] = u[j] + 0.5 * h * k1[j]
+
+    for k in eachindex(seg_a)
+        a = seg_a[k]
+        b = seg_b[k]
+        ns = seg_steps[k]
+        h = (b - a) / ns
+        grp_idx = seg_grp[k]
+        for step in 1:ns
+            t = a + (step - 1) * h
+            _rk4_step!(u, u_tmp, rhs_fn, t, h, clamp_nonnegative)
+            if step == ns && grp_idx > 0
+                for p in event_groups[grp_idx]
+                    p.affect!(u)
+                    all(isfinite, u) ||
+                        throw(TransmissionDomainError("PulseEvent at t=$(p.time) produced non-finite state";
+                                                      parameter=:pulses))
+                    @inbounds for j in 1:dim
+                        if u[j] < 0.0
+                            u[j] = 0.0
+                        end
+                    end
+                end
+            end
+            row += 1
+            times[row] = step == ns ? b : (a + step * h)
+            @inbounds for j in 1:dim
+                states[row, j] = u[j]
+            end
         end
-        k2 = rhs_fn(u_tmp, t + 0.5 * h)
-        @inbounds for j in 1:dim
-            u_tmp[j] = u[j] + 0.5 * h * k2[j]
-        end
-        k3 = rhs_fn(u_tmp, t + 0.5 * h)
-        @inbounds for j in 1:dim
-            u_tmp[j] = u[j] + h * k3[j]
-        end
-        k4 = rhs_fn(u_tmp, t + h)
-        @inbounds for j in 1:dim
-            val = u[j] + (h / 6.0) * (k1[j] + 2.0 * k2[j] + 2.0 * k3[j] + k4[j])
-            u[j] = clamp_nonnegative ? max(0.0, val) : val
-            states[step + 1, j] = u[j]
-        end
-        times[step + 1] = step == n_steps ? t1 : (t0 + step * h)
     end
     return times, states
 end
