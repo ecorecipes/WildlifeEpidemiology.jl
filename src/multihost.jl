@@ -2,8 +2,10 @@
 # unifying directly and indirectly transmitted wildlife diseases (Bd, avian influenza,
 # anthrax, Lyme/West Nile communities, and plant-soil pathogens).
 
-function _as_species_vec(val, m::Int, default_val::Float64, name::Symbol;
-                         nonnegative::Bool=true, positive::Bool=false)
+function _as_species_vec(
+        val, m::Int, default_val::Float64, name::Symbol;
+        nonnegative::Bool = true, positive::Bool = false
+    )
     v = if val === nothing
         fill(default_val, m)
     elseif val isa Real
@@ -17,12 +19,16 @@ function _as_species_vec(val, m::Int, default_val::Float64, name::Symbol;
     end
     for x in v
         isfinite(x) ||
-            throw(TransmissionDomainError("$name must be finite, got $x"; parameter=name))
+            throw(TransmissionDomainError("$name must be finite, got $x"; parameter = name))
         if positive && x <= 0.0
-            throw(TransmissionDomainError("$name must be positive, got $x"; parameter=name))
+            throw(TransmissionDomainError("$name must be positive, got $x"; parameter = name))
         elseif nonnegative && x < 0.0
-            throw(TransmissionDomainError("$name must be nonnegative, got $x";
-                                          parameter=name))
+            throw(
+                TransmissionDomainError(
+                    "$name must be nonnegative, got $x";
+                    parameter = name
+                )
+            )
         end
     end
     return v
@@ -79,58 +85,82 @@ struct MultiHostEnvModel
     env_decay::Float64
     biosecurity_reduction::Float64
     initial_state::Vector{Float64}
-    beta_fn::Union{Nothing,Function}
-    env_decay_fn::Union{Nothing,Function}
+    beta_fn::Union{Nothing, Function}
+    env_decay_fn::Union{Nothing, Function}
 end
 
-function MultiHostEnvModel(species_names::Vector{Symbol},
-                           compartment_type::Symbol,
-                           transmission_mode::Symbol,
-                           beta::Matrix{Float64},
-                           sigma::Vector{Float64},
-                           gamma::Vector{Float64},
-                           omega::Vector{Float64},
-                           recruitment::Vector{Float64},
-                           mu::Vector{Float64},
-                           alpha::Vector{Float64},
-                           vaccination_rate::Vector{Float64},
-                           culling_rate::Vector{Float64},
-                           selective_culling_rate::Vector{Float64},
-                           treatment_rate::Vector{Float64},
-                           has_environment::Bool,
-                           shedding::Vector{Float64},
-                           env_transmission::Vector{Float64},
-                           env_decay::Float64,
-                           biosecurity_reduction::Float64,
-                           initial_state::Vector{Float64})
-    return MultiHostEnvModel(species_names, compartment_type, transmission_mode, beta,
-                             sigma, gamma, omega, recruitment, mu, alpha,
-                             vaccination_rate, culling_rate, selective_culling_rate,
-                             treatment_rate, has_environment, shedding, env_transmission,
-                             env_decay, biosecurity_reduction, initial_state, nothing,
-                             nothing)
+function MultiHostEnvModel(
+        species_names::Vector{Symbol},
+        compartment_type::Symbol,
+        transmission_mode::Symbol,
+        beta::Matrix{Float64},
+        sigma::Vector{Float64},
+        gamma::Vector{Float64},
+        omega::Vector{Float64},
+        recruitment::Vector{Float64},
+        mu::Vector{Float64},
+        alpha::Vector{Float64},
+        vaccination_rate::Vector{Float64},
+        culling_rate::Vector{Float64},
+        selective_culling_rate::Vector{Float64},
+        treatment_rate::Vector{Float64},
+        has_environment::Bool,
+        shedding::Vector{Float64},
+        env_transmission::Vector{Float64},
+        env_decay::Float64,
+        biosecurity_reduction::Float64,
+        initial_state::Vector{Float64}
+    )
+    return MultiHostEnvModel(
+        species_names, compartment_type, transmission_mode, beta,
+        sigma, gamma, omega, recruitment, mu, alpha,
+        vaccination_rate, culling_rate, selective_culling_rate,
+        treatment_rate, has_environment, shedding, env_transmission,
+        env_decay, biosecurity_reduction, initial_state, nothing,
+        nothing
+    )
 end
 
 function _validate_beta_value(raw, m::Int)
     if raw isa Real
         m == 1 ||
-            throw(TransmissionDomainError("beta_fn returned scalar for $m-species model; expected ($m, $m) matrix";
-                                          parameter=:beta_fn))
+            throw(
+            TransmissionDomainError(
+                "beta_fn returned scalar for $m-species model; expected ($m, $m) matrix";
+                parameter = :beta_fn
+            )
+        )
         (isfinite(raw) && raw >= zero(raw)) ||
-            throw(TransmissionDomainError("beta_fn returned non-finite or negative value $raw";
-                                          parameter=:beta_fn))
+            throw(
+            TransmissionDomainError(
+                "beta_fn returned non-finite or negative value $raw";
+                parameter = :beta_fn
+            )
+        )
         return fill(float(raw), 1, 1)
     elseif raw isa AbstractMatrix{<:Real}
         size(raw) == (m, m) ||
-            throw(TransmissionDomainError("beta_fn returned matrix of size $(size(raw)), expected ($m, $m)";
-                                          parameter=:beta_fn))
+            throw(
+            TransmissionDomainError(
+                "beta_fn returned matrix of size $(size(raw)), expected ($m, $m)";
+                parameter = :beta_fn
+            )
+        )
         (all(isfinite, raw) && minimum(raw) >= 0) ||
-            throw(TransmissionDomainError("beta_fn entries must be finite and nonnegative";
-                                          parameter=:beta_fn))
+            throw(
+            TransmissionDomainError(
+                "beta_fn entries must be finite and nonnegative";
+                parameter = :beta_fn
+            )
+        )
         return raw
     end
-    return throw(TransmissionDomainError("beta_fn must return an AbstractMatrix{<:Real} (or Real for 1-species models)";
-                                         parameter=:beta_fn))
+    return throw(
+        TransmissionDomainError(
+            "beta_fn must return an AbstractMatrix{<:Real} (or Real for 1-species models)";
+            parameter = :beta_fn
+        )
+    )
 end
 
 function _eval_beta(model::MultiHostEnvModel, t::Real)
@@ -144,44 +174,53 @@ function _eval_env_decay(model::MultiHostEnvModel, t::Real)
     fn === nothing && return model.env_decay
     val = fn(t)
     val isa Real ||
-        throw(TransmissionDomainError("env_decay_fn must return a Real scalar";
-                                      parameter=:env_decay_fn))
+        throw(
+        TransmissionDomainError(
+            "env_decay_fn must return a Real scalar";
+            parameter = :env_decay_fn
+        )
+    )
     vf = float(val)
     (isfinite(vf) && vf >= zero(vf)) ||
-        throw(TransmissionDomainError("env_decay_fn($t) must be finite and nonnegative, got $val";
-                                      parameter=:env_decay_fn))
+        throw(
+        TransmissionDomainError(
+            "env_decay_fn($t) must be finite and nonnegative, got $val";
+            parameter = :env_decay_fn
+        )
+    )
     return vf
 end
 
 function MultiHostEnvModel(;
-                           beta,
-                           gamma,
-                           species_names::Union{Nothing,AbstractVector}=nothing,
-                           compartment_type::Symbol=:SIR,
-                           transmission_mode::Symbol=:density,
-                           sigma=nothing,
-                           omega=nothing,
-                           N0=nothing,
-                           mu=nothing,
-                           recruitment=nothing,
-                           alpha=nothing,
-                           vaccination_rate=nothing,
-                           culling_rate=nothing,
-                           selective_culling_rate=nothing,
-                           treatment_rate=nothing,
-                           shedding=nothing,
-                           env_transmission=nothing,
-                           env_decay::Real=0.0,
-                           biosecurity_reduction::Real=0.0,
-                           W0::Real=0.0,
-                           has_environment::Union{Nothing,Bool}=nothing,
-                           S0=nothing,
-                           E0=nothing,
-                           I0=nothing,
-                           R0=nothing,
-                           initial_state::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                           beta_fn::Union{Nothing,Function}=nothing,
-                           env_decay_fn::Union{Nothing,Function}=nothing)
+        beta,
+        gamma,
+        species_names::Union{Nothing, AbstractVector} = nothing,
+        compartment_type::Symbol = :SIR,
+        transmission_mode::Symbol = :density,
+        sigma = nothing,
+        omega = nothing,
+        N0 = nothing,
+        mu = nothing,
+        recruitment = nothing,
+        alpha = nothing,
+        vaccination_rate = nothing,
+        culling_rate = nothing,
+        selective_culling_rate = nothing,
+        treatment_rate = nothing,
+        shedding = nothing,
+        env_transmission = nothing,
+        env_decay::Real = 0.0,
+        biosecurity_reduction::Real = 0.0,
+        W0::Real = 0.0,
+        has_environment::Union{Nothing, Bool} = nothing,
+        S0 = nothing,
+        E0 = nothing,
+        I0 = nothing,
+        R0 = nothing,
+        initial_state::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        beta_fn::Union{Nothing, Function} = nothing,
+        env_decay_fn::Union{Nothing, Function} = nothing
+    )
     compartment_type in (:SIR, :SEIR, :SIRS) ||
         throw(ArgumentError("compartment_type must be :SIR, :SEIR, or :SIRS, got :$compartment_type"))
     transmission_mode in (:density, :frequency) ||
@@ -196,11 +235,19 @@ function MultiHostEnvModel(;
     end
     m, m2 = size(beta_mat)
     (m == m2 && m >= 1) ||
-        throw(TransmissionDomainError("beta must be a non-empty square matrix, got $(size(beta_mat))";
-                                      parameter=:beta))
+        throw(
+        TransmissionDomainError(
+            "beta must be a non-empty square matrix, got $(size(beta_mat))";
+            parameter = :beta
+        )
+    )
     (all(isfinite, beta_mat) && minimum(beta_mat) >= 0.0) ||
-        throw(TransmissionDomainError("beta entries must be finite and nonnegative";
-                                      parameter=:beta))
+        throw(
+        TransmissionDomainError(
+            "beta entries must be finite and nonnegative";
+            parameter = :beta
+        )
+    )
 
     nms = if species_names === nothing
         Symbol[Symbol("species_", i) for i in 1:m]
@@ -213,40 +260,56 @@ function MultiHostEnvModel(;
         s
     end
 
-    gamma_v = _as_species_vec(gamma, m, 0.0, :gamma; nonnegative=true)
+    gamma_v = _as_species_vec(gamma, m, 0.0, :gamma; nonnegative = true)
     sigma_v = if compartment_type === :SEIR
-        _as_species_vec(sigma === nothing ? 0.2 : sigma, m, 0.2, :sigma; positive=true)
+        _as_species_vec(sigma === nothing ? 0.2 : sigma, m, 0.2, :sigma; positive = true)
     else
-        _as_species_vec(sigma, m, 0.0, :sigma; nonnegative=true)
+        _as_species_vec(sigma, m, 0.0, :sigma; nonnegative = true)
     end
     omega_v = if compartment_type === :SIRS
-        _as_species_vec(omega === nothing ? 0.05 : omega, m, 0.05, :omega; nonnegative=true)
+        _as_species_vec(omega === nothing ? 0.05 : omega, m, 0.05, :omega; nonnegative = true)
     else
-        _as_species_vec(omega, m, 0.0, :omega; nonnegative=true)
+        _as_species_vec(omega, m, 0.0, :omega; nonnegative = true)
     end
-    mu_v = _as_species_vec(mu, m, 0.0, :mu; nonnegative=true)
-    alpha_v = _as_species_vec(alpha, m, 0.0, :alpha; nonnegative=true)
-    vacc_v = _as_species_vec(vaccination_rate, m, 0.0, :vaccination_rate; nonnegative=true)
-    cull_v = _as_species_vec(culling_rate, m, 0.0, :culling_rate; nonnegative=true)
-    sel_cull_v = _as_species_vec(selective_culling_rate, m, 0.0, :selective_culling_rate;
-                                 nonnegative=true)
-    treat_v = _as_species_vec(treatment_rate, m, 0.0, :treatment_rate; nonnegative=true)
+    mu_v = _as_species_vec(mu, m, 0.0, :mu; nonnegative = true)
+    alpha_v = _as_species_vec(alpha, m, 0.0, :alpha; nonnegative = true)
+    vacc_v = _as_species_vec(vaccination_rate, m, 0.0, :vaccination_rate; nonnegative = true)
+    cull_v = _as_species_vec(culling_rate, m, 0.0, :culling_rate; nonnegative = true)
+    sel_cull_v = _as_species_vec(
+        selective_culling_rate, m, 0.0, :selective_culling_rate;
+        nonnegative = true
+    )
+    treat_v = _as_species_vec(treatment_rate, m, 0.0, :treatment_rate; nonnegative = true)
 
-    shed_v = _as_species_vec(shedding, m, 0.0, :shedding; nonnegative=true)
-    env_tr_v = _as_species_vec(env_transmission, m, 0.0, :env_transmission;
-                               nonnegative=true)
+    shed_v = _as_species_vec(shedding, m, 0.0, :shedding; nonnegative = true)
+    env_tr_v = _as_species_vec(
+        env_transmission, m, 0.0, :env_transmission;
+        nonnegative = true
+    )
     delta = Float64(env_decay)
     (isfinite(delta) && delta >= 0.0) ||
-        throw(TransmissionDomainError("env_decay must be finite and nonnegative, got $env_decay";
-                                      parameter=:env_decay))
+        throw(
+        TransmissionDomainError(
+            "env_decay must be finite and nonnegative, got $env_decay";
+            parameter = :env_decay
+        )
+    )
     phi = Float64(biosecurity_reduction)
     (isfinite(phi) && 0.0 <= phi <= 1.0) ||
-        throw(TransmissionDomainError("biosecurity_reduction must lie in [0, 1], got $biosecurity_reduction";
-                                      parameter=:biosecurity_reduction))
+        throw(
+        TransmissionDomainError(
+            "biosecurity_reduction must lie in [0, 1], got $biosecurity_reduction";
+            parameter = :biosecurity_reduction
+        )
+    )
     w0_f = Float64(W0)
     (isfinite(w0_f) && w0_f >= 0.0) ||
-        throw(TransmissionDomainError("W0 must be finite and nonnegative, got $W0";
-                                      parameter=:W0))
+        throw(
+        TransmissionDomainError(
+            "W0 must be finite and nonnegative, got $W0";
+            parameter = :W0
+        )
+    )
 
     if beta_fn !== nothing
         _validate_beta_value(beta_fn(0.0), m)
@@ -254,12 +317,20 @@ function MultiHostEnvModel(;
     delta0 = if env_decay_fn !== nothing
         v0 = env_decay_fn(0.0)
         v0 isa Real ||
-            throw(TransmissionDomainError("env_decay_fn must return a Real scalar";
-                                          parameter=:env_decay_fn))
+            throw(
+            TransmissionDomainError(
+                "env_decay_fn must return a Real scalar";
+                parameter = :env_decay_fn
+            )
+        )
         vf0 = Float64(v0)
         (isfinite(vf0) && vf0 >= 0.0) ||
-            throw(TransmissionDomainError("env_decay_fn(0.0) must be finite and nonnegative, got $v0";
-                                          parameter=:env_decay_fn))
+            throw(
+            TransmissionDomainError(
+                "env_decay_fn(0.0) must be finite and nonnegative, got $v0";
+                parameter = :env_decay_fn
+            )
+        )
         vf0
     else
         delta
@@ -272,15 +343,23 @@ function MultiHostEnvModel(;
         has_environment
     end
     if env_flag && (env_decay_fn === nothing ? delta <= 0.0 : delta0 <= 0.0)
-        throw(TransmissionDomainError("env_decay must be strictly positive when environmental reservoir is enabled";
-                                      parameter=:env_decay))
+        throw(
+            TransmissionDomainError(
+                "env_decay must be strictly positive when environmental reservoir is enabled";
+                parameter = :env_decay
+            )
+        )
     end
 
     for i in 1:m
         exit_i = gamma_v[i] + treat_v[i] + mu_v[i] + alpha_v[i] + cull_v[i] + sel_cull_v[i]
         exit_i > 0.0 ||
-            throw(TransmissionDomainError("species :$(nms[i]) has zero total infectious removal rate";
-                                          parameter=:gamma))
+            throw(
+            TransmissionDomainError(
+                "species :$(nms[i]) has zero total infectious removal rate";
+                parameter = :gamma
+            )
+        )
     end
 
     n_blocks = compartment_type === :SEIR ? 4 : 3
@@ -291,33 +370,37 @@ function MultiHostEnvModel(;
             throw(DimensionMismatch("initial_state length $(length(initial_state)) != expected $expected_len"))
         u = Float64.(initial_state)
         (all(isfinite, u) && minimum(u) >= 0.0) ||
-            throw(TransmissionDomainError("initial_state entries must be finite and nonnegative";
-                                          parameter=:initial_state))
+            throw(
+            TransmissionDomainError(
+                "initial_state entries must be finite and nonnegative";
+                parameter = :initial_state
+            )
+        )
         u
     else
         N0_vec = if N0 !== nothing
-            _as_species_vec(N0, m, 1.0, :N0; positive=true)
+            _as_species_vec(N0, m, 1.0, :N0; positive = true)
         elseif S0 !== nothing
-            s_tmp = _as_species_vec(S0, m, 1.0, :S0; nonnegative=true)
+            s_tmp = _as_species_vec(S0, m, 1.0, :S0; nonnegative = true)
             e_tmp = compartment_type === :SEIR ?
-                    _as_species_vec(E0, m, 0.0, :E0; nonnegative=true) : zeros(Float64, m)
-            i_tmp = _as_species_vec(I0, m, 0.0, :I0; nonnegative=true)
-            r_tmp = _as_species_vec(R0, m, 0.0, :R0; nonnegative=true)
+                _as_species_vec(E0, m, 0.0, :E0; nonnegative = true) : zeros(Float64, m)
+            i_tmp = _as_species_vec(I0, m, 0.0, :I0; nonnegative = true)
+            r_tmp = _as_species_vec(R0, m, 0.0, :R0; nonnegative = true)
             s_tmp .+ e_tmp .+ i_tmp .+ r_tmp
         else
             ones(Float64, m)
         end
         i_v = I0 === nothing ? (0.01 .* N0_vec) :
-              _as_species_vec(I0, m, 0.0, :I0; nonnegative=true)
+            _as_species_vec(I0, m, 0.0, :I0; nonnegative = true)
         e_v = compartment_type === :SEIR ?
-              _as_species_vec(E0, m, 0.0, :E0; nonnegative=true) : zeros(Float64, m)
-        r_v = _as_species_vec(R0, m, 0.0, :R0; nonnegative=true)
+            _as_species_vec(E0, m, 0.0, :E0; nonnegative = true) : zeros(Float64, m)
+        r_v = _as_species_vec(R0, m, 0.0, :R0; nonnegative = true)
         s_v = if S0 !== nothing
-            _as_species_vec(S0, m, 0.0, :S0; nonnegative=true)
+            _as_species_vec(S0, m, 0.0, :S0; nonnegative = true)
         else
             rem = N0_vec .- e_v .- i_v .- r_v
-            minimum(rem) >= -1e-12 ||
-                throw(TransmissionDomainError("E0 + I0 + R0 exceeds N0"; parameter=:S0))
+            minimum(rem) >= -1.0e-12 ||
+                throw(TransmissionDomainError("E0 + I0 + R0 exceeds N0"; parameter = :S0))
             max.(rem, 0.0)
         end
         if compartment_type === :SEIR
@@ -339,16 +422,18 @@ function MultiHostEnvModel(;
         end
     end
     rec_v = if recruitment === nothing
-        N_ref = N0 !== nothing ? _as_species_vec(N0, m, 1.0, :N0; positive=true) : init_N
+        N_ref = N0 !== nothing ? _as_species_vec(N0, m, 1.0, :N0; positive = true) : init_N
         mu_v .* N_ref
     else
-        _as_species_vec(recruitment, m, 0.0, :recruitment; nonnegative=true)
+        _as_species_vec(recruitment, m, 0.0, :recruitment; nonnegative = true)
     end
 
-    return MultiHostEnvModel(nms, compartment_type, transmission_mode, beta_mat, sigma_v,
-                             gamma_v, omega_v, rec_v, mu_v, alpha_v, vacc_v, cull_v,
-                             sel_cull_v, treat_v, env_flag, shed_v, env_tr_v, delta, phi,
-                             u0, beta_fn, env_decay_fn)
+    return MultiHostEnvModel(
+        nms, compartment_type, transmission_mode, beta_mat, sigma_v,
+        gamma_v, omega_v, rec_v, mu_v, alpha_v, vacc_v, cull_v,
+        sel_cull_v, treat_v, env_flag, shed_v, env_tr_v, delta, phi,
+        u0, beta_fn, env_decay_fn
+    )
 end
 
 function _multihost_n_species(model::MultiHostEnvModel)
@@ -377,10 +462,10 @@ function multihost_dfe(model::MultiHostEnvModel)
             model.recruitment[i] / mort
         elseif is_seir
             model.initial_state[i] + model.initial_state[m + i] +
-            model.initial_state[2m + i] + model.initial_state[3m + i]
+                model.initial_state[2m + i] + model.initial_state[3m + i]
         else
             model.initial_state[i] + model.initial_state[m + i] +
-            model.initial_state[2m + i]
+                model.initial_state[2m + i]
         end
         denom = mort + nu + om
         if denom > 0.0
@@ -394,12 +479,12 @@ function multihost_dfe(model::MultiHostEnvModel)
     zeros_m = zeros(Float64, m)
     if is_seir
         return model.has_environment ?
-               vcat(S_star, zeros_m, zeros_m, R_star, Float64[0.0]) :
-               vcat(S_star, zeros_m, zeros_m, R_star)
+            vcat(S_star, zeros_m, zeros_m, R_star, Float64[0.0]) :
+            vcat(S_star, zeros_m, zeros_m, R_star)
     end
     return model.has_environment ?
-           vcat(S_star, zeros_m, R_star, Float64[0.0]) :
-           vcat(S_star, zeros_m, R_star)
+        vcat(S_star, zeros_m, R_star, Float64[0.0]) :
+        vcat(S_star, zeros_m, R_star)
 end
 
 """
@@ -408,7 +493,7 @@ end
 Right-hand side `du/dt` of [`MultiHostEnvModel`](@ref), compatible with `ForwardDiff`
 automatic differentiation.
 """
-function multihost_rhs(model::MultiHostEnvModel, u::AbstractVector, t::Real=0.0)
+function multihost_rhs(model::MultiHostEnvModel, u::AbstractVector, t::Real = 0.0)
     m = _multihost_n_species(model)
     is_seir = model.compartment_type === :SEIR
     expected_len = (is_seir ? 4 : 3) * m + (model.has_environment ? 1 : 0)
@@ -509,10 +594,10 @@ Supports `EcologicalInterfaces` trajectory verbs:
 struct MultiHostSimulation
     times::Vector{Float64}
     S::Matrix{Float64}
-    E::Union{Nothing,Matrix{Float64}}
+    E::Union{Nothing, Matrix{Float64}}
     I::Matrix{Float64}
     R::Matrix{Float64}
-    W::Union{Nothing,Vector{Float64}}
+    W::Union{Nothing, Vector{Float64}}
     states::Matrix{Float64}
     total_population::Matrix{Float64}
     model::MultiHostEnvModel
@@ -534,17 +619,21 @@ integrator, supporting optional discrete [`PulseEvent`](@ref) interventions at e
 timestamps inside `(t0, t1]`. Preserves exact total-population conservation (`< 1e-13`) on
 closed unpulsed models and bit-identical trajectories when `pulses` is empty.
 """
-function simulate_multihost(model::MultiHostEnvModel;
-                            tspan::Tuple{Real,Real}=(0.0, 100.0),
-                            dt::Real=0.05,
-                            u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                            clamp_nonnegative::Bool=false,
-                            pulses::AbstractVector{<:PulseEvent}=PulseEvent[])
+function simulate_multihost(
+        model::MultiHostEnvModel;
+        tspan::Tuple{Real, Real} = (0.0, 100.0),
+        dt::Real = 0.05,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        clamp_nonnegative::Bool = false,
+        pulses::AbstractVector{<:PulseEvent} = PulseEvent[]
+    )
     init = u0 === nothing ? copy(model.initial_state) : Float64.(u0)
     length(init) == length(model.initial_state) ||
         throw(DimensionMismatch("u0 length $(length(init)) != state dimension $(length(model.initial_state))"))
-    times, states = _rk4_integrate(_MultiHostRHSWrap(model), init, tspan, dt;
-                                   clamp_nonnegative, pulses)
+    times, states = _rk4_integrate(
+        _MultiHostRHSWrap(model), init, tspan, dt;
+        clamp_nonnegative, pulses
+    )
     m = _multihost_n_species(model)
     is_seir = model.compartment_type === :SEIR
     S = states[:, 1:m]
@@ -597,7 +686,7 @@ function _multihost_fv(model::MultiHostEnvModel, u_dfe::Vector{Float64}, t::Floa
             V[i, i] = model.sigma[i] + mort_base
             V[m + i, i] = -model.sigma[i]
             V[m + i, m + i] = model.gamma[i] + model.treatment_rate[i] + mort_base +
-                              model.alpha[i] + model.selective_culling_rate[i]
+                model.alpha[i] + model.selective_culling_rate[i]
             for j in 1:m
                 F[i, m + j] = (Float64(B[i, j]) / denom_freq) * S_star[i]
             end
@@ -618,7 +707,7 @@ function _multihost_fv(model::MultiHostEnvModel, u_dfe::Vector{Float64}, t::Floa
         for i in 1:m
             mort_base = model.mu[i] + model.culling_rate[i]
             V[i, i] = model.gamma[i] + model.treatment_rate[i] + mort_base +
-                      model.alpha[i] + model.selective_culling_rate[i]
+                model.alpha[i] + model.selective_culling_rate[i]
             for j in 1:m
                 F[i, j] = (Float64(B[i, j]) / denom_freq) * S_star[i]
             end
@@ -649,12 +738,14 @@ Under environmental transmission (`has_environment = true`), environmental shedd
 `V⁻¹ >= 0`, exact Jacobian identity `J_inf = F - V`, and direct+environmental additive
 reproduction number `R_0 = R_{0,direct} + R_{0,env}` for single-host systems.
 """
-function multihost_ngm(model::MultiHostEnvModel;
-                       dfe::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                       t::Real=0.0)
+function multihost_ngm(
+        model::MultiHostEnvModel;
+        dfe::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        t::Real = 0.0
+    )
     u_dfe = dfe === nothing ? multihost_dfe(model) : Float64.(dfe)
     F, V, inf_names = _multihost_fv(model, u_dfe, Float64(t))
-    return next_generation_matrix(F, V; names=inf_names)
+    return next_generation_matrix(F, V; names = inf_names)
 end
 
 struct _MultiHostFFunc
@@ -683,20 +774,30 @@ disease-free equilibrium `dfe` (default [`multihost_dfe`](@ref)`(model)`) using
 recovers [`multihost_ngm`](@ref)`(model).r0` to `< 1e-10`. Additional keyword arguments
 (`tol`, `max_iter`) are forwarded to [`seasonal_floquet_r0`](@ref).
 """
-function multihost_floquet_r0(model::MultiHostEnvModel, period::Real;
-                              dfe::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                              n_steps::Int=200, kwargs...)
+function multihost_floquet_r0(
+        model::MultiHostEnvModel, period::Real;
+        dfe::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        n_steps::Int = 200, kwargs...
+    )
     u_dfe = dfe === nothing ? multihost_dfe(model) : Float64.(dfe)
-    return seasonal_floquet_r0(_MultiHostFFunc(model, u_dfe),
-                               _MultiHostVFunc(model, u_dfe), period;
-                               n_steps, kwargs...)
+    return seasonal_floquet_r0(
+        _MultiHostFFunc(model, u_dfe),
+        _MultiHostVFunc(model, u_dfe), period;
+        n_steps, kwargs...
+    )
 end
 
-function critical_culling_threshold(model::MultiHostEnvModel;
-                                    target_species::Union{Nothing,Integer,Symbol}=nothing)
+function critical_culling_threshold(
+        model::MultiHostEnvModel;
+        target_species::Union{Nothing, Integer, Symbol} = nothing
+    )
     model.transmission_mode === :density ||
-        throw(TransmissionDomainError("critical_culling_threshold for MultiHostEnvModel requires transmission_mode = :density";
-                                      parameter=:transmission_mode))
+        throw(
+        TransmissionDomainError(
+            "critical_culling_threshold for MultiHostEnvModel requires transmission_mode = :density";
+            parameter = :transmission_mode
+        )
+    )
     ngm = multihost_ngm(model)
     u_dfe = multihost_dfe(model)
     m = _multihost_n_species(model)
@@ -705,8 +806,10 @@ function critical_culling_threshold(model::MultiHostEnvModel;
         r0 = ngm.r0
         scale = r0 > 0.0 ? (1.0 / r0) : Inf
         cull_frac = r0 > 1.0 ? (1.0 - 1.0 / r0) : 0.0
-        return (; r0, critical_density=scale .* S_star, cull_fraction=cull_frac,
-                controllable=true)
+        return (;
+            r0, critical_density = scale .* S_star, cull_fraction = cull_frac,
+            controllable = true,
+        )
     end
     idx = if target_species isa Integer
         Int(target_species)
@@ -720,9 +823,11 @@ function critical_culling_threshold(model::MultiHostEnvModel;
     # Target the entry compartment (E_idx for SEIR, I_idx for SIR/SIRS) where S_star[idx] acts
     tr = type_reproduction_number(ngm, idx)
     crit_N = tr.controllable && tr.T_type > 0.0 ? (S_star[idx] / tr.T_type) : 0.0
-    return (; species=model.species_names[idx], r0=ngm.r0, T_type=tr.T_type,
-            controllable=tr.controllable, critical_density=crit_N,
-            cull_fraction=tr.critical_control_effort)
+    return (;
+        species = model.species_names[idx], r0 = ngm.r0, T_type = tr.T_type,
+        controllable = tr.controllable, critical_density = crit_N,
+        cull_fraction = tr.critical_control_effort,
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -756,7 +861,7 @@ end
 
 function _classify_dilution(r0s::Vector{Float64})
     diffs = diff(r0s)
-    tol = 1e-11 * max(1.0, maximum(abs, r0s))
+    tol = 1.0e-11 * max(1.0, maximum(abs, r0s))
     all(d -> abs(d) <= tol, diffs) && return :neutral
     all(d -> d <= tol, diffs) && return :dilution
     all(d -> d >= -tol, diffs) && return :amplification
@@ -782,16 +887,22 @@ type-reproduction number `T_focal`:
 - Second form evaluates an ordered sequence of community assemblages `models` (for example
   increasing host richness from 1 to `k` species).
 """
-function dilution_effect_sweep(base_model::MultiHostEnvModel,
-                               species::Union{Integer,Symbol},
-                               densities::AbstractVector{<:Real};
-                               focal_species::Union{Integer,Symbol}=1)
+function dilution_effect_sweep(
+        base_model::MultiHostEnvModel,
+        species::Union{Integer, Symbol},
+        densities::AbstractVector{<:Real};
+        focal_species::Union{Integer, Symbol} = 1
+    )
     length(densities) >= 2 ||
         throw(ArgumentError("densities must contain at least 2 points"))
     ds = Float64.(densities)
     (all(isfinite, ds) && minimum(ds) >= 0.0) ||
-        throw(TransmissionDomainError("densities must be finite and nonnegative";
-                                      parameter=:densities))
+        throw(
+        TransmissionDomainError(
+            "densities must be finite and nonnegative";
+            parameter = :densities
+        )
+    )
     m = _multihost_n_species(base_model)
     sp_idx = if species isa Integer
         Int(species)
@@ -836,22 +947,24 @@ function dilution_effect_sweep(base_model::MultiHostEnvModel,
             u0_k[m + sp_idx] = 0.0
             u0_k[2m + sp_idx] = 0.0
         end
-        mod_k = MultiHostEnvModel(base_model.species_names, base_model.compartment_type,
-                                  base_model.transmission_mode, copy(base_model.beta),
-                                  copy(base_model.sigma), copy(base_model.gamma),
-                                  copy(base_model.omega), rec_k, copy(base_model.mu),
-                                  copy(base_model.alpha), copy(base_model.vaccination_rate),
-                                  copy(base_model.culling_rate),
-                                  copy(base_model.selective_culling_rate),
-                                  copy(base_model.treatment_rate),
-                                  base_model.has_environment, copy(base_model.shedding),
-                                  copy(base_model.env_transmission), base_model.env_decay,
-                                  base_model.biosecurity_reduction, u0_k,
-                                  base_model.beta_fn, base_model.env_decay_fn)
+        mod_k = MultiHostEnvModel(
+            base_model.species_names, base_model.compartment_type,
+            base_model.transmission_mode, copy(base_model.beta),
+            copy(base_model.sigma), copy(base_model.gamma),
+            copy(base_model.omega), rec_k, copy(base_model.mu),
+            copy(base_model.alpha), copy(base_model.vaccination_rate),
+            copy(base_model.culling_rate),
+            copy(base_model.selective_culling_rate),
+            copy(base_model.treatment_rate),
+            base_model.has_environment, copy(base_model.shedding),
+            copy(base_model.env_transmission), base_model.env_decay,
+            base_model.biosecurity_reduction, u0_k,
+            base_model.beta_fn, base_model.env_decay_fn
+        )
         ngm = multihost_ngm(mod_k)
         r0s[k] = ngm.r0
         t_foc[k] = type_reproduction_number(ngm, focal_idx).T_type
-        lbls[k] = "$(base_model.species_names[sp_idx])=$(round(d; sigdigits=4))"
+        lbls[k] = "$(base_model.species_names[sp_idx])=$(round(d; sigdigits = 4))"
     end
 
     cls = _classify_dilution(r0s)
@@ -859,20 +972,22 @@ function dilution_effect_sweep(base_model::MultiHostEnvModel,
     return DilutionSweepResult(lbls, ds, r0s, t_foc, cls, rel)
 end
 
-function dilution_effect_sweep(models::AbstractVector{MultiHostEnvModel};
-                               labels::Union{Nothing,AbstractVector{<:AbstractString}}=nothing,
-                               gradient::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                               focal_species::Union{Integer,Symbol}=1)
+function dilution_effect_sweep(
+        models::AbstractVector{MultiHostEnvModel};
+        labels::Union{Nothing, AbstractVector{<:AbstractString}} = nothing,
+        gradient::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        focal_species::Union{Integer, Symbol} = 1
+    )
     n_pts = length(models)
     n_pts >= 2 || throw(ArgumentError("models must contain at least 2 community models"))
     grad = gradient === nothing ?
-           Float64[Float64(_multihost_n_species(mod)) for mod in models] :
-           Float64.(gradient)
+        Float64[Float64(_multihost_n_species(mod)) for mod in models] :
+        Float64.(gradient)
     length(grad) == n_pts ||
         throw(DimensionMismatch("gradient length $(length(grad)) != length(models) $n_pts"))
     lbls = labels === nothing ?
-           String["community_$k ($(_multihost_n_species(models[k])) spp)" for k in 1:n_pts] :
-           String.(labels)
+        String["community_$k ($(_multihost_n_species(models[k])) spp)" for k in 1:n_pts] :
+        String.(labels)
     length(lbls) == n_pts ||
         throw(DimensionMismatch("labels length $(length(lbls)) != length(models) $n_pts"))
 

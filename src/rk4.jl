@@ -22,7 +22,7 @@ struct PulseEvent{F}
     end
 end
 
-function _validate_tspan_dt(tspan::Tuple{Real,Real}, dt::Real)
+function _validate_tspan_dt(tspan::Tuple{Real, Real}, dt::Real)
     t0 = Float64(tspan[1])
     t1 = Float64(tspan[2])
     h = Float64(dt)
@@ -33,8 +33,10 @@ function _validate_tspan_dt(tspan::Tuple{Real,Real}, dt::Real)
     return t0, t1, h
 end
 
-function _rk4_step!(u::Vector{Float64}, u_tmp::Vector{Float64}, rhs_fn, t::Float64,
-                    h::Float64, clamp_nonnegative::Bool)
+function _rk4_step!(
+        u::Vector{Float64}, u_tmp::Vector{Float64}, rhs_fn, t::Float64,
+        h::Float64, clamp_nonnegative::Bool
+    )
     dim = length(u)
     k1 = rhs_fn(u, t)
     @inbounds for j in 1:dim
@@ -60,9 +62,11 @@ function _pulse_time(p::PulseEvent)
     return p.time
 end
 
-function _rk4_integrate(rhs_fn, u0::AbstractVector{<:Real}, tspan::Tuple{Real,Real},
-                        dt::Real; clamp_nonnegative::Bool=false,
-                        pulses::AbstractVector{<:PulseEvent}=PulseEvent[])
+function _rk4_integrate(
+        rhs_fn, u0::AbstractVector{<:Real}, tspan::Tuple{Real, Real},
+        dt::Real; clamp_nonnegative::Bool = false,
+        pulses::AbstractVector{<:PulseEvent} = PulseEvent[]
+    )
     t0, t1, h_req = _validate_tspan_dt(tspan, dt)
     dim = length(u0)
 
@@ -99,14 +103,14 @@ function _rk4_integrate(rhs_fn, u0::AbstractVector{<:Real}, tspan::Tuple{Real,Re
         return times, states
     end
 
-    sort!(active; by=_pulse_time, alg=MergeSort)
+    sort!(active; by = _pulse_time, alg = MergeSort)
 
     # Group simultaneous pulses within floating-point tolerance
     event_times = Float64[]
     event_groups = Vector{Vector{PulseEvent}}()
     for p in active
         if isempty(event_times) ||
-           abs(p.time - event_times[end]) > 1e-14 * max(1.0, abs(event_times[end]))
+                abs(p.time - event_times[end]) > 1.0e-14 * max(1.0, abs(event_times[end]))
             push!(event_times, p.time)
             push!(event_groups, PulseEvent[p])
         else
@@ -133,8 +137,10 @@ function _rk4_integrate(rhs_fn, u0::AbstractVector{<:Real}, tspan::Tuple{Real,Re
         push!(seg_grp, 0)
     end
 
-    seg_steps = Int[max(1, ceil(Int, (seg_b[k] - seg_a[k]) / h_req))
-                    for k in eachindex(seg_a)]
+    seg_steps = Int[
+        max(1, ceil(Int, (seg_b[k] - seg_a[k]) / h_req))
+            for k in eachindex(seg_a)
+    ]
     total_steps = sum(seg_steps)
 
     times = Vector{Float64}(undef, total_steps + 1)
@@ -161,8 +167,12 @@ function _rk4_integrate(rhs_fn, u0::AbstractVector{<:Real}, tspan::Tuple{Real,Re
                 for p in event_groups[grp_idx]
                     p.affect!(u)
                     all(isfinite, u) ||
-                        throw(TransmissionDomainError("PulseEvent at t=$(p.time) produced non-finite state";
-                                                      parameter=:pulses))
+                        throw(
+                        TransmissionDomainError(
+                            "PulseEvent at t=$(p.time) produced non-finite state";
+                            parameter = :pulses
+                        )
+                    )
                     @inbounds for j in 1:dim
                         if u[j] < 0.0
                             u[j] = 0.0
@@ -199,7 +209,7 @@ function _perron_vectors(K::Matrix{Float64})
     mags = abs.(F.values)
     idx = argmax(mags)
     r0 = real(F.values[idx])
-    if r0 < 0.0 && abs(F.values[idx]) > 1e-14
+    if r0 < 0.0 && abs(F.values[idx]) > 1.0e-14
         r0 = abs(F.values[idx])
     end
     r0 = max(0.0, r0)
@@ -208,7 +218,7 @@ function _perron_vectors(K::Matrix{Float64})
         w_raw = -w_raw
     end
     # Zero tiny floating-point noise opposite the Perron cone sign
-    w = [abs(x) < 1e-14 ? 0.0 : x for x in w_raw]
+    w = [abs(x) < 1.0e-14 ? 0.0 : x for x in w_raw]
     sw = sum(w)
     if sw > 0.0
         w ./= sw
@@ -223,13 +233,13 @@ function _perron_vectors(K::Matrix{Float64})
     if dot(v_raw, w) < 0.0
         v_raw = -v_raw
     end
-    v = [abs(x) < 1e-14 ? 0.0 : x for x in v_raw]
+    v = [abs(x) < 1.0e-14 ? 0.0 : x for x in v_raw]
     vw = dot(v, w)
-    if abs(vw) > 1e-14
+    if abs(vw) > 1.0e-14
         v ./= vw
     else
         v = ones(Float64, n)
-        v ./= max(dot(v, w), 1e-14)
+        v ./= max(dot(v, w), 1.0e-14)
     end
     return r0, w, v
 end

@@ -1,9 +1,11 @@
 @testset "Weak-dependency extensions, EcologicalInterfaces, Tables, and show" begin
     @testset "ResilienceCore extension (linearise & provenance ledgers)" begin
         # 1. MultiHostEnvModel at DFE (stable when R0 < 1, unstable when R0 > 1)
-        mh_sub = MultiHostEnvModel(; beta=[0.001 0.0002; 0.0002 0.0005], gamma=[0.3, 0.3],
-                                   mu=[0.02, 0.02], N0=[100.0, 50.0], shedding=[0.1, 0.05],
-                                   env_transmission=[0.0001, 0.00005], env_decay=0.5)
+        mh_sub = MultiHostEnvModel(;
+            beta = [0.001 0.0002; 0.0002 0.0005], gamma = [0.3, 0.3],
+            mu = [0.02, 0.02], N0 = [100.0, 50.0], shedding = [0.1, 0.05],
+            env_transmission = [0.0001, 0.00005], env_decay = 0.5
+        )
         @test multihost_ngm(mh_sub).r0 < 1.0
         cj_sub = ResilienceCore.linearise(mh_sub)
         @test cj_sub isa ResilienceCore.ContinuousJacobian
@@ -11,39 +13,47 @@
         @test ResilienceCore.resilience(cj_sub) > 0.0
         @test isfinite(ResilienceCore.reactivity(cj_sub))
 
-        mh_sup = MultiHostEnvModel(; beta=[0.006 0.001; 0.001 0.002], gamma=[0.2, 0.2],
-                                   mu=[0.02, 0.02], N0=[100.0, 50.0])
+        mh_sup = MultiHostEnvModel(;
+            beta = [0.006 0.001; 0.001 0.002], gamma = [0.2, 0.2],
+            mu = [0.02, 0.02], N0 = [100.0, 50.0]
+        )
         @test multihost_ngm(mh_sup).r0 > 1.0
         cj_sup = ResilienceCore.linearise(mh_sup)
         @test !ResilienceCore.isstable(cj_sup)
 
         # 2. AndersonMayMacroparasiteModel at endemic equilibrium
-        am = AndersonMayMacroparasiteModel(; a=1.5, b=0.5, alpha=0.02, delta=0.0,
-                                           lambda=8.0, mu=0.8, gamma=5.0, beta=0.05,
-                                           k=0.8, H0=80.0, M0=15.0)
+        am = AndersonMayMacroparasiteModel(;
+            a = 1.5, b = 0.5, alpha = 0.02, delta = 0.0,
+            lambda = 8.0, mu = 0.8, gamma = 5.0, beta = 0.05,
+            k = 0.8, H0 = 80.0, M0 = 15.0
+        )
         cj_am = ResilienceCore.linearise(am)
         @test ResilienceCore.isstable(cj_am)
         @test ResilienceCore.resilience(cj_am) > 0.0
         # Trace of Anderson-May 2D Jacobian at endemic equilibrium is -(a - b)/k = -1.0/0.8 = -1.25
-        @test tr(ResilienceCore.operator(cj_am)) ≈ -(1.5 - 0.5) / 0.8 atol = 1e-10
+        @test tr(ResilienceCore.operator(cj_am)) ≈ -(1.5 - 0.5) / 0.8 atol = 1.0e-10
 
         # 3. RossMacdonaldModel at DFE
-        rm_sub = RossMacdonaldModel(; a=0.1, b=0.2, c=0.2, r=0.2, mu_v=0.2, M=1.0, H=1.0)
+        rm_sub = RossMacdonaldModel(; a = 0.1, b = 0.2, c = 0.2, r = 0.2, mu_v = 0.2, M = 1.0, H = 1.0)
         cj_rm = ResilienceCore.linearise(rm_sub)
         @test ResilienceCore.isstable(cj_rm)
 
         # 4. CWDPrionModel at DFE (controlled vs uncontrolled)
         cwd_base = CWDPrionModel()
         @test !ResilienceCore.isstable(ResilienceCore.linearise(cwd_base))
-        cwd_erad = CWDPrionModel(; beta_direct=0.0001, gamma_env=0.0001, tau_E=0.5,
-                                 harvest_infected=0.8)
+        cwd_erad = CWDPrionModel(;
+            beta_direct = 0.0001, gamma_env = 0.0001, tau_E = 0.5,
+            harvest_infected = 0.8
+        )
         @test cwd_ngm(cwd_erad).r0 < 1.0
         @test ResilienceCore.isstable(ResilienceCore.linearise(cwd_erad))
 
         # 5. CoinfectionModel at resident equilibrium
-        sis = CoinfectionModel(; variant=:SIS, beta1=0.60, beta2=0.18, gamma1=0.25,
-                               gamma2=0.25, sigma12=2.2, mu=0.02)
-        eq1 = coinfection_resident_equilibrium(sis; resident=1)
+        sis = CoinfectionModel(;
+            variant = :SIS, beta1 = 0.6, beta2 = 0.18, gamma1 = 0.25,
+            gamma2 = 0.25, sigma12 = 2.2, mu = 0.02
+        )
+        eq1 = coinfection_resident_equilibrium(sis; resident = 1)
         cj_co = ResilienceCore.linearise(sis, eq1.state)
         @test !ResilienceCore.isstable(cj_co)  # pathogen 2 invades!
 
@@ -57,15 +67,21 @@
     end
 
     @testset "SciMLBase extension (epidemic_ode_problem)" begin
-        mh = MultiHostEnvModel(; beta=0.004, gamma=0.25, mu=0.02, N0=100.0, I0=2.0)
-        am = AndersonMayMacroparasiteModel(; a=1.5, b=0.5, alpha=0.02, lambda=8.0, mu=0.8,
-                                           gamma=5.0, beta=0.05, k=0.8)
-        rm = RossMacdonaldModel(; a=0.3, b=0.5, c=0.4, r=0.05, mu_v=0.1, nu_v=0.1, M=4.0,
-                                H=1.0)
+        mh = MultiHostEnvModel(; beta = 0.004, gamma = 0.25, mu = 0.02, N0 = 100.0, I0 = 2.0)
+        am = AndersonMayMacroparasiteModel(;
+            a = 1.5, b = 0.5, alpha = 0.02, lambda = 8.0, mu = 0.8,
+            gamma = 5.0, beta = 0.05, k = 0.8
+        )
+        rm = RossMacdonaldModel(;
+            a = 0.3, b = 0.5, c = 0.4, r = 0.05, mu_v = 0.1, nu_v = 0.1, M = 4.0,
+            H = 1.0
+        )
         cwd = CWDPrionModel()
-        coinf = CoinfectionModel(; variant=:SIS, beta1=0.5, beta2=0.4, gamma1=0.2,
-                                 gamma2=0.2)
-        net = NetworkEpidemicModel(complete_graph(5); beta=0.1, gamma=0.2)
+        coinf = CoinfectionModel(;
+            variant = :SIS, beta1 = 0.5, beta2 = 0.4, gamma1 = 0.2,
+            gamma2 = 0.2
+        )
+        net = NetworkEpidemicModel(complete_graph(5); beta = 0.1, gamma = 0.2)
 
         for mod in (mh, am, rm, cwd, coinf, net)
             prob = epidemic_ode_problem(mod)
@@ -79,86 +95,116 @@
         prob_cwd = epidemic_ode_problem(cwd)
         cj_via_sciml = ResilienceCore.linearise(prob_cwd, cwd_dfe(cwd))
         cj_direct = ResilienceCore.linearise(cwd)
-        @test ResilienceCore.operator(cj_via_sciml) ≈ ResilienceCore.operator(cj_direct) atol = 1e-12
+        @test ResilienceCore.operator(cj_via_sciml) ≈ ResilienceCore.operator(cj_direct) atol = 1.0e-12
     end
 
     @testset "DecisionAnalysis & EcologicalMonitoring extensions (CWD + Sentinel EVSI)" begin
         cwd = CWDPrionModel()
-        actions = [:bau => no_intervention,
-                   :selective_cull =>
-                       CullingAction(0.45; selective=true, bycatch_rate=0.02),
-                   :carcass_biosec => BiosecurityAction(0.85),
-                   :vaccination => VaccinationAction(0.18),
-                   :integrated => CompositeDiseaseAction(:integrated,
-                                                         [CullingAction(0.35; selective=true),
-                                                          BiosecurityAction(0.80)])]
-        scenarios = [:absent => (; I0=0.0, E0=0.0),
-                     :low_prev => (; I0=15.0, E0=5.0),
-                     :endemic => (; I0=100.0, E0=40.0)]
-        costs = Dict(:bau => 0.0, :selective_cull => 45.0, :carcass_biosec => 30.0,
-                     :vaccination => 55.0, :integrated => 75.0)
-        prob = DiseaseManagementProblem(cwd, actions, scenarios;
-                                        weights=[0.50, 0.30, 0.20],
-                                        tspan=(0.0, 25.0), dt=0.05,
-                                        action_costs=costs,
-                                        utility=:final_healthy)
+        actions = [
+            :bau => no_intervention,
+            :selective_cull =>
+                CullingAction(0.45; selective = true, bycatch_rate = 0.02),
+            :carcass_biosec => BiosecurityAction(0.85),
+            :vaccination => VaccinationAction(0.18),
+            :integrated => CompositeDiseaseAction(
+                :integrated,
+                [
+                    CullingAction(0.35; selective = true),
+                    BiosecurityAction(0.8),
+                ]
+            ),
+        ]
+        scenarios = [
+            :absent => (; I0 = 0.0, E0 = 0.0),
+            :low_prev => (; I0 = 15.0, E0 = 5.0),
+            :endemic => (; I0 = 100.0, E0 = 40.0),
+        ]
+        costs = Dict(
+            :bau => 0.0, :selective_cull => 45.0, :carcass_biosec => 30.0,
+            :vaccination => 55.0, :integrated => 75.0
+        )
+        prob = DiseaseManagementProblem(
+            cwd, actions, scenarios;
+            weights = [0.5, 0.3, 0.2],
+            tspan = (0.0, 25.0), dt = 0.05,
+            action_costs = costs,
+            utility = :final_healthy
+        )
 
         # EcologicalInterfaces verbs on DiseaseManagementProblem
         @test length(draw_weights(prob)) == 3
         @test sum(draw_weights(prob)) ≈ 1.0
         @test haskey(parameter_draws(prob), :I0)
-        sim_one = simulate(apply_action(with_parameters(prob, (; I0=15.0)),
-                                        :carcass_biosec))
+        sim_one = simulate(
+            apply_action(
+                with_parameters(prob, (; I0 = 15.0)),
+                :carcass_biosec
+            )
+        )
         @test haskey(outcome(prob, sim_one), :final_healthy)
 
-        dp = disease_decision_problem(prob; baseline=:bau)
+        dp = disease_decision_problem(prob; baseline = :bau)
         @test dp isa DecisionAnalysis.DecisionProblem
         res_eu = DecisionAnalysis.decide(dp, DecisionAnalysis.MaxExpectedUtility())
         @test res_eu isa DecisionAnalysis.DecisionResult
         @test DecisionAnalysis.evpi(dp) >= 0.0
 
         # Sentinel surveillance ObservationChannel -> Bayesian freedom-from-disease & EVSI!
-        ch = sentinel_surveillance_channel((; absent=0.0, low_prev=0.02, endemic=0.15);
-                                           n_sampled=40, sensitivity=0.85,
-                                           specificity=0.995)
+        ch = sentinel_surveillance_channel(
+            (; absent = 0.0, low_prev = 0.02, endemic = 0.15);
+            n_sampled = 40, sensitivity = 0.85,
+            specificity = 0.995
+        )
         @test ch isa EcologicalMonitoring.ObservationChannel{Float64}
         @test ch.states == [:absent, :low_prev, :endemic]
         @test ch.observations == [:none_detected, :detected]
 
-        post_free = EcologicalMonitoring.posterior_belief([0.50, 0.30, 0.20], ch,
-                                                          :none_detected)
-        @test post_free[1] > 0.50  # negative survey boosts freedom-from-disease belief!
-        @test EcologicalMonitoring.shannon_mutual_information([0.50, 0.30, 0.20], ch) > 0.0
+        post_free = EcologicalMonitoring.posterior_belief(
+            [0.5, 0.3, 0.2], ch,
+            :none_detected
+        )
+        @test post_free[1] > 0.5  # negative survey boosts freedom-from-disease belief!
+        @test EcologicalMonitoring.shannon_mutual_information([0.5, 0.3, 0.2], ch) > 0.0
 
         # Exact Rational channel preservation!
-        ch_rat = sentinel_surveillance_channel((; absent=0 // 1, present=1 // 10);
-                                               n_sampled=5, sensitivity=4 // 5,
-                                               specificity=1 // 1, obs_mode=:counts)
+        ch_rat = sentinel_surveillance_channel(
+            (; absent = 0 // 1, present = 1 // 10);
+            n_sampled = 5, sensitivity = 4 // 5,
+            specificity = 1 // 1, obs_mode = :counts
+        )
         @test ch_rat isa EcologicalMonitoring.ObservationChannel{Rational{Int}}
         @test sum(ch_rat.likelihood[:, 2]) == 1 // 1
         @test ch_rat.likelihood[1, 1] == 1 // 1
 
         # Wire ObservationChannel directly into DecisionAnalysis.Experiment & EVSI!
-        exp_surv = DecisionAnalysis.Experiment(ch; cost=10.0)
+        exp_surv = DecisionAnalysis.Experiment(ch; cost = 10.0)
         v_evsi = DecisionAnalysis.evsi(dp, exp_surv)
-        @test 0.0 <= v_evsi <= DecisionAnalysis.evpi(dp) + 1e-10
+        @test 0.0 <= v_evsi <= DecisionAnalysis.evpi(dp) + 1.0e-10
     end
 
     @testset "Base.show displays" begin
-        objs = Any[BriereTPC(1e-4, 10.0, 35.0),
-                   QuadraticTPC(1e-3, 15.0, 35.0),
-                   GaussianTPC(1.0, 22.0, 5.0),
-                   SharpeSchoolfieldTPC(1.0, 0.65, 3.0, 30.0, 20.0),
-                   next_generation_matrix([0.4 0.1; 0.1 0.2], [0.2 0.0; 0.0 0.2]),
-                   MultiHostEnvModel(; beta=0.4, gamma=0.2),
-                   AndersonMayMacroparasiteModel(; a=1.5, b=0.5, alpha=0.02, lambda=8.0,
-                                                 mu=0.8, gamma=5.0, beta=0.05, k=0.8),
-                   RossMacdonaldModel(; a=0.3, b=0.5, c=0.4, r=0.05, mu_v=0.1, M=2.0,
-                                      H=1.0),
-                   CWDPrionModel(),
-                   CoinfectionModel(; variant=:SIS, beta1=0.5, beta2=0.4, gamma1=0.2,
-                                    gamma2=0.2),
-                   NetworkEpidemicModel(complete_graph(4); beta=0.1, gamma=0.2)]
+        objs = Any[
+            BriereTPC(1.0e-4, 10.0, 35.0),
+            QuadraticTPC(1.0e-3, 15.0, 35.0),
+            GaussianTPC(1.0, 22.0, 5.0),
+            SharpeSchoolfieldTPC(1.0, 0.65, 3.0, 30.0, 20.0),
+            next_generation_matrix([0.4 0.1; 0.1 0.2], [0.2 0.0; 0.0 0.2]),
+            MultiHostEnvModel(; beta = 0.4, gamma = 0.2),
+            AndersonMayMacroparasiteModel(;
+                a = 1.5, b = 0.5, alpha = 0.02, lambda = 8.0,
+                mu = 0.8, gamma = 5.0, beta = 0.05, k = 0.8
+            ),
+            RossMacdonaldModel(;
+                a = 0.3, b = 0.5, c = 0.4, r = 0.05, mu_v = 0.1, M = 2.0,
+                H = 1.0
+            ),
+            CWDPrionModel(),
+            CoinfectionModel(;
+                variant = :SIS, beta1 = 0.5, beta2 = 0.4, gamma1 = 0.2,
+                gamma2 = 0.2
+            ),
+            NetworkEpidemicModel(complete_graph(4); beta = 0.1, gamma = 0.2),
+        ]
         for obj in objs
             @test !isempty(sprint(show, obj))
         end

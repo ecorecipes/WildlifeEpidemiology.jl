@@ -3,7 +3,7 @@ module WildlifeEpidemiologyDecisionAnalysisExt
 using DecisionAnalysis: DecisionAnalysis
 using Random: Xoshiro
 using WildlifeEpidemiology: WildlifeEpidemiology, DiseaseManagementProblem, NoIntervention,
-                            apply_action, outcome, simulate, with_parameters
+    apply_action, outcome, simulate, with_parameters
 
 function _eval_disease_utility(sim, u_spec)
     if u_spec isa Function
@@ -17,10 +17,12 @@ function _eval_disease_utility(sim, u_spec)
     return throw(ArgumentError("utility must be a Symbol or callable f(sim) -> Real, got $(typeof(u_spec))"))
 end
 
-function _disease_decision_problem(prob::DiseaseManagementProblem;
-                                   utility=nothing,
-                                   belief=nothing,
-                                   baseline::Union{Nothing,Symbol,AbstractString}=nothing)
+function _disease_decision_problem(
+        prob::DiseaseManagementProblem;
+        utility = nothing,
+        belief = nothing,
+        baseline::Union{Nothing, Symbol, AbstractString} = nothing
+    )
     u_spec = utility === nothing ? prob.utility : utility
     act_names = Symbol[first(p) for p in prob.actions]
     sc_names = Symbol[first(p) for p in prob.scenarios]
@@ -34,7 +36,7 @@ function _disease_decision_problem(prob::DiseaseManagementProblem;
         for a in 1:nA
             act = last(prob.actions[a])
             m_as = act isa NoIntervention ? m_s : apply_action(m_s, act)
-            sim = simulate(m_as; rng=Xoshiro(1000 * s + a), tspan=prob.tspan, dt=prob.dt)
+            sim = simulate(m_as; rng = Xoshiro(1000 * s + a), tspan = prob.tspan, dt = prob.dt)
             cost = get(prob.action_costs, act_names[a], 0.0)
             Q[a, s] = _eval_disease_utility(sim, u_spec) - cost
         end
@@ -42,9 +44,9 @@ function _disease_decision_problem(prob::DiseaseManagementProblem;
 
     pt = DecisionAnalysis.PayoffTable(act_names, sc_names, Q)
     bel = belief === nothing ? DecisionAnalysis.FiniteBelief(sc_names, copy(prob.weights)) :
-          belief
+        belief
     base_sym = baseline === nothing ? nothing : Symbol(baseline)
-    return DecisionAnalysis.DecisionProblem(pt, bel; baseline=base_sym)
+    return DecisionAnalysis.DecisionProblem(pt, bel; baseline = base_sym)
 end
 
 end # module WildlifeEpidemiologyDecisionAnalysisExt

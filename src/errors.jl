@@ -20,7 +20,7 @@ temperatures below absolute zero).
 struct ThermalDomainError <: EpidemiologyError
     message::String
     parameter::Symbol
-    function ThermalDomainError(message::AbstractString; parameter::Symbol=:unknown)
+    function ThermalDomainError(message::AbstractString; parameter::Symbol = :unknown)
         return new(String(message), parameter)
     end
 end
@@ -44,7 +44,7 @@ rates, singular or non-M-matrix removal operator `V`, nonpositive aggregation pa
 struct TransmissionDomainError <: EpidemiologyError
     message::String
     parameter::Symbol
-    function TransmissionDomainError(message::AbstractString; parameter::Symbol=:unknown)
+    function TransmissionDomainError(message::AbstractString; parameter::Symbol = :unknown)
         return new(String(message), parameter)
     end
 end
@@ -70,8 +70,10 @@ struct MissingEpidemiologyExtensionError <: EpidemiologyError
 end
 
 function Base.showerror(io::IO, e::MissingEpidemiologyExtensionError)
-    print(io, "MissingEpidemiologyExtensionError: `", e.operation,
-          "` requires the weak-dependency package `", e.package, "`; run `using ",
-          e.package, "` first.")
+    print(
+        io, "MissingEpidemiologyExtensionError: `", e.operation,
+        "` requires the weak-dependency package `", e.package, "`; run `using ",
+        e.package, "` first."
+    )
     return nothing
 end

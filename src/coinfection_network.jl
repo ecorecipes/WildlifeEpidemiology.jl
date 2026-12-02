@@ -50,26 +50,27 @@ struct CoinfectionModel
 end
 
 function CoinfectionModel(;
-                          variant::Symbol=:SIS,
-                          transmission_mode::Symbol=:frequency,
-                          beta1::Real,
-                          beta2::Real,
-                          gamma1::Real,
-                          gamma2::Real,
-                          sigma12::Real=1.0,
-                          sigma21::Real=1.0,
-                          kappa1::Real=1.0,
-                          kappa2::Real=1.0,
-                          mu::Real=0.0,
-                          recruitment::Union{Nothing,Real}=nothing,
-                          alpha1::Real=0.0,
-                          alpha2::Real=0.0,
-                          alpha12::Union{Nothing,Real}=nothing,
-                          N0::Real=1.0,
-                          I1_0::Real=0.01,
-                          I2_0::Real=0.01,
-                          I12_0::Real=0.0,
-                          initial_state::Union{Nothing,AbstractVector{<:Real}}=nothing)
+        variant::Symbol = :SIS,
+        transmission_mode::Symbol = :frequency,
+        beta1::Real,
+        beta2::Real,
+        gamma1::Real,
+        gamma2::Real,
+        sigma12::Real = 1.0,
+        sigma21::Real = 1.0,
+        kappa1::Real = 1.0,
+        kappa2::Real = 1.0,
+        mu::Real = 0.0,
+        recruitment::Union{Nothing, Real} = nothing,
+        alpha1::Real = 0.0,
+        alpha2::Real = 0.0,
+        alpha12::Union{Nothing, Real} = nothing,
+        N0::Real = 1.0,
+        I1_0::Real = 0.01,
+        I2_0::Real = 0.01,
+        I12_0::Real = 0.0,
+        initial_state::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     variant in (:SIS, :SIR) ||
         throw(ArgumentError("variant must be :SIS or :SIR, got :$variant"))
     transmission_mode in (:density, :frequency) ||
@@ -85,34 +86,68 @@ function CoinfectionModel(;
     n0f = Float64(N0)
 
     (isfinite(b1) && b1 >= 0.0 && isfinite(b2) && b2 >= 0.0) ||
-        throw(TransmissionDomainError("beta1 and beta2 must be finite and nonnegative";
-                                      parameter=:beta1))
+        throw(
+        TransmissionDomainError(
+            "beta1 and beta2 must be finite and nonnegative";
+            parameter = :beta1
+        )
+    )
     (isfinite(g1) && g1 >= 0.0 && isfinite(g2) && g2 >= 0.0) ||
-        throw(TransmissionDomainError("gamma1 and gamma2 must be finite and nonnegative";
-                                      parameter=:gamma1))
+        throw(
+        TransmissionDomainError(
+            "gamma1 and gamma2 must be finite and nonnegative";
+            parameter = :gamma1
+        )
+    )
     (isfinite(s12) && s12 >= 0.0 && isfinite(s21) && s21 >= 0.0) ||
-        throw(TransmissionDomainError("sigma12 and sigma21 must be finite and nonnegative";
-                                      parameter=:sigma12))
+        throw(
+        TransmissionDomainError(
+            "sigma12 and sigma21 must be finite and nonnegative";
+            parameter = :sigma12
+        )
+    )
     (isfinite(k1) && k1 >= 0.0 && isfinite(k2) && k2 >= 0.0) ||
-        throw(TransmissionDomainError("kappa1 and kappa2 must be finite and nonnegative";
-                                      parameter=:kappa1))
+        throw(
+        TransmissionDomainError(
+            "kappa1 and kappa2 must be finite and nonnegative";
+            parameter = :kappa1
+        )
+    )
     (isfinite(muf) && muf >= 0.0) ||
-        throw(TransmissionDomainError("mu must be finite and nonnegative, got $mu";
-                                      parameter=:mu))
-    (isfinite(a1) && a1 >= 0.0 && isfinite(a2) && a2 >= 0.0 && isfinite(a12) &&
-     a12 >= 0.0) ||
-        throw(TransmissionDomainError("alpha1, alpha2, alpha12 must be finite and nonnegative";
-                                      parameter=:alpha12))
+        throw(
+        TransmissionDomainError(
+            "mu must be finite and nonnegative, got $mu";
+            parameter = :mu
+        )
+    )
+    (
+        isfinite(a1) && a1 >= 0.0 && isfinite(a2) && a2 >= 0.0 && isfinite(a12) &&
+            a12 >= 0.0
+    ) ||
+        throw(
+        TransmissionDomainError(
+            "alpha1, alpha2, alpha12 must be finite and nonnegative";
+            parameter = :alpha12
+        )
+    )
     (g1 + muf + a1 > 0.0 && g2 + muf + a2 > 0.0) ||
-        throw(TransmissionDomainError("each pathogen must have positive removal rate";
-                                      parameter=:gamma1))
+        throw(
+        TransmissionDomainError(
+            "each pathogen must have positive removal rate";
+            parameter = :gamma1
+        )
+    )
     (isfinite(n0f) && n0f > 0.0) ||
-        throw(TransmissionDomainError("N0 must be positive, got $N0"; parameter=:N0))
+        throw(TransmissionDomainError("N0 must be positive, got $N0"; parameter = :N0))
 
     rec_f = recruitment === nothing ? (muf * n0f) : Float64(recruitment)
     (isfinite(rec_f) && rec_f >= 0.0) ||
-        throw(TransmissionDomainError("recruitment must be finite and nonnegative";
-                                      parameter=:recruitment))
+        throw(
+        TransmissionDomainError(
+            "recruitment must be finite and nonnegative";
+            parameter = :recruitment
+        )
+    )
 
     dim = variant === :SIS ? 4 : 9
     u0 = if initial_state !== nothing
@@ -120,21 +155,31 @@ function CoinfectionModel(;
             throw(DimensionMismatch("initial_state length $(length(initial_state)) != $dim for :$variant"))
         v = Float64.(initial_state)
         (all(isfinite, v) && minimum(v) >= 0.0) ||
-            throw(TransmissionDomainError("initial_state must be finite and nonnegative";
-                                          parameter=:initial_state))
+            throw(
+            TransmissionDomainError(
+                "initial_state must be finite and nonnegative";
+                parameter = :initial_state
+            )
+        )
         v
     else
         i1, i2, i12 = Float64(I1_0), Float64(I2_0), Float64(I12_0)
-        (i1 >= 0.0 && i2 >= 0.0 && i12 >= 0.0 && i1 + i2 + i12 <= n0f + 1e-12) ||
-            throw(TransmissionDomainError("I1_0 + I2_0 + I12_0 must lie in [0, N0]";
-                                          parameter=:I1_0))
+        (i1 >= 0.0 && i2 >= 0.0 && i12 >= 0.0 && i1 + i2 + i12 <= n0f + 1.0e-12) ||
+            throw(
+            TransmissionDomainError(
+                "I1_0 + I2_0 + I12_0 must lie in [0, N0]";
+                parameter = :I1_0
+            )
+        )
         s0 = max(0.0, n0f - i1 - i2 - i12)
         variant === :SIS ? Float64[s0, i1, i2, i12] :
-        Float64[s0, i1, i2, i12, 0.0, 0.0, 0.0, 0.0, 0.0]
+            Float64[s0, i1, i2, i12, 0.0, 0.0, 0.0, 0.0, 0.0]
     end
 
-    return CoinfectionModel(variant, transmission_mode, b1, b2, g1, g2, s12, s21, k1, k2,
-                            muf, rec_f, a1, a2, a12, n0f, u0)
+    return CoinfectionModel(
+        variant, transmission_mode, b1, b2, g1, g2, s12, s21, k1, k2,
+        muf, rec_f, a1, a2, a12, n0f, u0
+    )
 end
 
 """
@@ -148,7 +193,7 @@ function coinfection_r0(model::CoinfectionModel)
     scale = model.transmission_mode === :density ? N_dfe : 1.0
     r0_1 = (model.beta1 * scale) / (model.gamma1 + model.mu + model.alpha1)
     r0_2 = (model.beta2 * scale) / (model.gamma2 + model.mu + model.alpha2)
-    return (; r0_1, r0_2, r0_community=max(r0_1, r0_2))
+    return (; r0_1, r0_2, r0_community = max(r0_1, r0_2))
 end
 
 """
@@ -158,7 +203,7 @@ Compute the exact single-pathogen endemic equilibrium when only pathogen `reside
 is present. Returns `(; exists, r0_resident, S, I, R, N, state)` where `state` is the full
 4-state (`:SIS`) or 9-state (`:SIR`) equilibrium vector.
 """
-function coinfection_resident_equilibrium(model::CoinfectionModel; resident::Integer=1)
+function coinfection_resident_equilibrium(model::CoinfectionModel; resident::Integer = 1)
     resident in (1, 2) ||
         throw(ArgumentError("resident must be 1 or 2, got $resident"))
     beta_r = resident == 1 ? model.beta1 : model.beta2
@@ -168,19 +213,21 @@ function coinfection_resident_equilibrium(model::CoinfectionModel; resident::Int
     r0_r = resident == 1 ? r0s.r0_1 : r0s.r0_2
     dim = model.variant === :SIS ? 4 : 9
 
-    if r0_r <= 1.0 + 1e-12
+    if r0_r <= 1.0 + 1.0e-12
         N_dfe = model.mu > 0.0 ? (model.recruitment / model.mu) : model.N0
         st = zeros(Float64, dim)
         st[1] = N_dfe
-        return (; exists=false, r0_resident=r0_r, S=N_dfe, I=0.0, R=0.0, N=N_dfe, state=st)
+        return (; exists = false, r0_resident = r0_r, S = N_dfe, I = 0.0, R = 0.0, N = N_dfe, state = st)
     end
 
     if model.variant === :SIR && model.mu <= 0.0
         # Closed SIR has no endemic equilibrium (pathogen burns out)
         st = zeros(Float64, dim)
         st[1] = model.N0
-        return (; exists=false, r0_resident=r0_r, S=model.N0, I=0.0, R=0.0, N=model.N0,
-                state=st)
+        return (;
+            exists = false, r0_resident = r0_r, S = model.N0, I = 0.0, R = 0.0, N = model.N0,
+            state = st,
+        )
     end
 
     exit_r = gamma_r + model.mu + alpha_r
@@ -244,8 +291,10 @@ function coinfection_resident_equilibrium(model::CoinfectionModel; resident::Int
             st[6] = R_star
         end
     end
-    return (; exists=I_star > 0.0, r0_resident=r0_r, S=S_star, I=I_star, R=R_star,
-            N=N_star, state=st)
+    return (;
+        exists = I_star > 0.0, r0_resident = r0_r, S = S_star, I = I_star, R = R_star,
+        N = N_star, state = st,
+    )
 end
 
 """
@@ -258,13 +307,17 @@ evaluated at the resident pathogen's endemic equilibrium.
 Returns `(; invasion_r0, r0, r0_resident, r0_invader_alone, can_invade, ngm, resident_equilibrium)`,
 where `r0` is a convenience alias equal to `invasion_r0`.
 """
-function coinfection_invasion_r0(model::CoinfectionModel; resident::Integer=1)
+function coinfection_invasion_r0(model::CoinfectionModel; resident::Integer = 1)
     eq = coinfection_resident_equilibrium(model; resident)
     r0s = coinfection_r0(model)
     r0_inv_alone = resident == 1 ? r0s.r0_2 : r0s.r0_1
     eq.exists ||
-        throw(TransmissionDomainError("resident pathogen $resident has no endemic equilibrium (R_0 = $(eq.r0_resident), mu = $(model.mu))";
-                                      parameter=:beta1))
+        throw(
+        TransmissionDomainError(
+            "resident pathogen $resident has no endemic equilibrium (R_0 = $(eq.r0_resident), mu = $(model.mu))";
+            parameter = :beta1
+        )
+    )
 
     beta_r = resident == 1 ? model.beta1 : model.beta2
     beta_i = resident == 1 ? model.beta2 : model.beta1
@@ -281,26 +334,36 @@ function coinfection_invasion_r0(model::CoinfectionModel; resident::Integer=1)
 
     if model.variant === :SIS
         # Invading compartments: [I_inv, I_12]
-        F = Float64[b_scale * eq.S b_scale * kappa_i * eq.S;
-                    b_scale * sigma_ri * eq.I b_scale * kappa_i * sigma_ri * eq.I]
-        V = Float64[(gamma_i + model.mu + alpha_i + sigma_ir * lam_r) (-gamma_r);
-                    (-sigma_ir * lam_r) (gamma_r + gamma_i + model.mu + model.alpha12)]
+        F = Float64[
+            b_scale * eq.S b_scale * kappa_i * eq.S;
+            b_scale * sigma_ri * eq.I b_scale * kappa_i * sigma_ri * eq.I
+        ]
+        V = Float64[
+            (gamma_i + model.mu + alpha_i + sigma_ir * lam_r) (-gamma_r);
+            (-sigma_ir * lam_r) (gamma_r + gamma_i + model.mu + model.alpha12)
+        ]
         inv_names = resident == 1 ? [:I2, :I12] : [:I1, :I12]
-        ngm = next_generation_matrix(F, V; names=inv_names)
+        ngm = next_generation_matrix(F, V; names = inv_names)
     else
         # Invading compartments: [I_inv, I_12, J_{r,inv}]
-        F = Float64[b_scale * eq.S b_scale * kappa_i * eq.S b_scale * eq.S;
-                    b_scale * sigma_ri * eq.I b_scale * kappa_i * sigma_ri * eq.I b_scale * sigma_ri * eq.I;
-                    b_scale * sigma_ri * eq.R b_scale * kappa_i * sigma_ri * eq.R b_scale * sigma_ri * eq.R]
-        V = Float64[(gamma_i + model.mu + alpha_i + sigma_ir * lam_r) 0.0 0.0;
-                    (-sigma_ir * lam_r) (gamma_r + gamma_i + model.mu + model.alpha12) 0.0;
-                    0.0 (-gamma_r) (gamma_i + model.mu + alpha_i)]
+        F = Float64[
+            b_scale * eq.S b_scale * kappa_i * eq.S b_scale * eq.S;
+            b_scale * sigma_ri * eq.I b_scale * kappa_i * sigma_ri * eq.I b_scale * sigma_ri * eq.I;
+            b_scale * sigma_ri * eq.R b_scale * kappa_i * sigma_ri * eq.R b_scale * sigma_ri * eq.R
+        ]
+        V = Float64[
+            (gamma_i + model.mu + alpha_i + sigma_ir * lam_r) 0.0 0.0;
+            (-sigma_ir * lam_r) (gamma_r + gamma_i + model.mu + model.alpha12) 0.0;
+            0.0 (-gamma_r) (gamma_i + model.mu + alpha_i)
+        ]
         inv_names = resident == 1 ? [:I2, :I12, :J12] : [:I1, :I12, :J21]
-        ngm = next_generation_matrix(F, V; names=inv_names)
+        ngm = next_generation_matrix(F, V; names = inv_names)
     end
-    return (; invasion_r0=ngm.r0, r0=ngm.r0, r0_resident=eq.r0_resident,
-            r0_invader_alone=r0_inv_alone, can_invade=ngm.r0 > 1.0, ngm,
-            resident_equilibrium=eq)
+    return (;
+        invasion_r0 = ngm.r0, r0 = ngm.r0, r0_resident = eq.r0_resident,
+        r0_invader_alone = r0_inv_alone, can_invade = ngm.r0 > 1.0, ngm,
+        resident_equilibrium = eq,
+    )
 end
 
 """
@@ -308,7 +371,7 @@ end
 
 Right-hand side `du/dt` of [`CoinfectionModel`](@ref), compatible with `ForwardDiff`.
 """
-function coinfection_rhs(model::CoinfectionModel, u::AbstractVector, t::Real=0.0)
+function coinfection_rhs(model::CoinfectionModel, u::AbstractVector, t::Real = 0.0)
     _ = t
     if model.variant === :SIS
         length(u) == 4 ||
@@ -316,24 +379,24 @@ function coinfection_rhs(model::CoinfectionModel, u::AbstractVector, t::Real=0.0
         S, I1, I2, I12 = u[1], u[2], u[3], u[4]
         N = S + I1 + I2 + I12
         inv_N = (model.transmission_mode === :frequency && N > zero(N)) ? (one(N) / N) :
-                one(N)
+            one(N)
         lam1 = model.beta1 * (I1 + model.kappa1 * I12) * inv_N
         lam2 = model.beta2 * (I2 + model.kappa2 * I12) * inv_N
 
         dS = model.recruitment - (lam1 + lam2) * S + model.gamma1 * I1 +
-             model.gamma2 * I2 - model.mu * S
+            model.gamma2 * I2 - model.mu * S
         dI1 = lam1 * S - model.sigma12 * lam2 * I1 -
-              (model.gamma1 + model.mu + model.alpha1) * I1 + model.gamma2 * I12
+            (model.gamma1 + model.mu + model.alpha1) * I1 + model.gamma2 * I12
         dI2 = lam2 * S - model.sigma21 * lam1 * I2 -
-              (model.gamma2 + model.mu + model.alpha2) * I2 + model.gamma1 * I12
+            (model.gamma2 + model.mu + model.alpha2) * I2 + model.gamma1 * I12
         dI12 = model.sigma12 * lam2 * I1 + model.sigma21 * lam1 * I2 -
-               (model.gamma1 + model.gamma2 + model.mu + model.alpha12) * I12
+            (model.gamma1 + model.gamma2 + model.mu + model.alpha12) * I12
         return [dS, dI1, dI2, dI12]
     end
     length(u) == 9 ||
         throw(DimensionMismatch("SIR CoinfectionModel state must have length 9, got $(length(u))"))
     S, I1, I2, I12, R1, R2, J12, J21, R12 = u[1], u[2], u[3], u[4], u[5], u[6], u[7], u[8],
-                                            u[9]
+        u[9]
     N = S + I1 + I2 + I12 + R1 + R2 + J12 + J21 + R12
     inv_N = (model.transmission_mode === :frequency && N > zero(N)) ? (one(N) / N) : one(N)
     lam1 = model.beta1 * (I1 + J21 + model.kappa1 * I12) * inv_N
@@ -341,17 +404,17 @@ function coinfection_rhs(model::CoinfectionModel, u::AbstractVector, t::Real=0.0
 
     dS = model.recruitment - (lam1 + lam2) * S - model.mu * S
     dI1 = lam1 * S - model.sigma12 * lam2 * I1 -
-          (model.gamma1 + model.mu + model.alpha1) * I1
+        (model.gamma1 + model.mu + model.alpha1) * I1
     dI2 = lam2 * S - model.sigma21 * lam1 * I2 -
-          (model.gamma2 + model.mu + model.alpha2) * I2
+        (model.gamma2 + model.mu + model.alpha2) * I2
     dI12 = model.sigma12 * lam2 * I1 + model.sigma21 * lam1 * I2 -
-           (model.gamma1 + model.gamma2 + model.mu + model.alpha12) * I12
+        (model.gamma1 + model.gamma2 + model.mu + model.alpha12) * I12
     dR1 = model.gamma1 * I1 - model.sigma12 * lam2 * R1 - model.mu * R1
     dR2 = model.gamma2 * I2 - model.sigma21 * lam1 * R2 - model.mu * R2
     dJ12 = model.gamma1 * I12 + model.sigma12 * lam2 * R1 -
-           (model.gamma2 + model.mu + model.alpha2) * J12
+        (model.gamma2 + model.mu + model.alpha2) * J12
     dJ21 = model.gamma2 * I12 + model.sigma21 * lam1 * R2 -
-           (model.gamma1 + model.mu + model.alpha1) * J21
+        (model.gamma1 + model.mu + model.alpha1) * J21
     dR12 = model.gamma2 * J12 + model.gamma1 * J21 - model.mu * R12
     return [dS, dI1, dI2, dI12, dR1, dR2, dJ12, dJ21, dR12]
 end
@@ -394,23 +457,27 @@ end
 
 Integrate [`CoinfectionModel`](@ref) with the built-in fixed-step RK4 integrator.
 """
-function simulate_coinfection(model::CoinfectionModel;
-                              tspan::Tuple{Real,Real}=(0.0, 100.0),
-                              dt::Real=0.02,
-                              u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                              clamp_nonnegative::Bool=false)
+function simulate_coinfection(
+        model::CoinfectionModel;
+        tspan::Tuple{Real, Real} = (0.0, 100.0),
+        dt::Real = 0.02,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        clamp_nonnegative::Bool = false
+    )
     init = u0 === nothing ? copy(model.initial_state) : Float64.(u0)
     length(init) == length(model.initial_state) ||
         throw(DimensionMismatch("u0 length $(length(init)) != $(length(model.initial_state))"))
-    times, states = _rk4_integrate(_CoinfectionRHSWrap(model), init, tspan, dt;
-                                   clamp_nonnegative)
+    times, states = _rk4_integrate(
+        _CoinfectionRHSWrap(model), init, tspan, dt;
+        clamp_nonnegative
+    )
     S = copy(states[:, 1])
     I12 = copy(states[:, 4])
     I1_tot = model.variant === :SIS ? (states[:, 2] .+ states[:, 4]) :
-             (states[:, 2] .+ states[:, 4] .+ states[:, 8])
+        (states[:, 2] .+ states[:, 4] .+ states[:, 8])
     I2_tot = model.variant === :SIS ? (states[:, 3] .+ states[:, 4]) :
-             (states[:, 3] .+ states[:, 4] .+ states[:, 7])
-    tot = vec(sum(states; dims=2))
+        (states[:, 3] .+ states[:, 4] .+ states[:, 7])
+    tot = vec(sum(states; dims = 2))
     return CoinfectionSimulation(times, states, S, I1_tot, I2_tot, I12, tot, model)
 end
 
@@ -447,35 +514,61 @@ struct NetworkEpidemicModel
     initial_prob::Vector{Float64}
 end
 
-function _build_network_model(g::SimpleGraph{Int}, W::Matrix{Float64},
-                              model_type::Symbol, beta::Real, gamma::Real,
-                              initial_infected, initial_prob)
+function _build_network_model(
+        g::SimpleGraph{Int}, W::Matrix{Float64},
+        model_type::Symbol, beta::Real, gamma::Real,
+        initial_infected, initial_prob
+    )
     model_type in (:SIR, :SIS) ||
         throw(ArgumentError("model_type must be :SIR or :SIS, got :$model_type"))
     bf, gf = Float64(beta), Float64(gamma)
     (isfinite(bf) && bf >= 0.0) ||
-        throw(TransmissionDomainError("beta must be finite and nonnegative, got $beta";
-                                      parameter=:beta))
+        throw(
+        TransmissionDomainError(
+            "beta must be finite and nonnegative, got $beta";
+            parameter = :beta
+        )
+    )
     (isfinite(gf) && gf > 0.0) ||
-        throw(TransmissionDomainError("gamma must be finite and positive, got $gamma";
-                                      parameter=:gamma))
+        throw(
+        TransmissionDomainError(
+            "gamma must be finite and positive, got $gamma";
+            parameter = :gamma
+        )
+    )
     n = nv(g)
-    n >= 1 || throw(TransmissionDomainError("network must have at least 1 node";
-                                            parameter=:graph))
+    n >= 1 || throw(
+        TransmissionDomainError(
+            "network must have at least 1 node";
+            parameter = :graph
+        )
+    )
     size(W) == (n, n) ||
         throw(DimensionMismatch("weights size $(size(W)) != ($n, $n)"))
     (all(isfinite, W) && minimum(W) >= 0.0) ||
-        throw(TransmissionDomainError("weights must be finite and nonnegative";
-                                      parameter=:weights))
+        throw(
+        TransmissionDomainError(
+            "weights must be finite and nonnegative";
+            parameter = :weights
+        )
+    )
     # Enforce zero diagonal and symmetry check
     for i in 1:n
         W[i, i] == 0.0 ||
-            throw(TransmissionDomainError("contact weight matrix must have zero diagonal (W[$i,$i] = $(W[i,i]))";
-                                          parameter=:weights))
+            throw(
+            TransmissionDomainError(
+                "contact weight matrix must have zero diagonal (W[$i,$i] = $(W[i, i]))";
+                parameter = :weights
+            )
+        )
         for j in (i + 1):n
-            abs(W[i, j] - W[j, i]) <= 1e-12 ||
-                throw(TransmissionDomainError("contact weight matrix must be symmetric";
-                                              parameter=:weights))
+            abs(W[i, j] - W[j, i]) <= 1.0e-12 ||
+                throw(
+                TransmissionDomainError(
+                    "contact weight matrix must be symmetric";
+                    parameter = :weights
+                )
+            )
         end
     end
 
@@ -488,8 +581,12 @@ function _build_network_model(g::SimpleGraph{Int}, W::Matrix{Float64},
             throw(DimensionMismatch("initial_prob length $(length(initial_prob)) != $n"))
         pv = Float64.(initial_prob)
         (all(isfinite, pv) && all(x -> 0.0 <= x <= 1.0, pv)) ||
-            throw(TransmissionDomainError("initial_prob entries must lie in [0, 1]";
-                                          parameter=:initial_prob))
+            throw(
+            TransmissionDomainError(
+                "initial_prob entries must lie in [0, 1]";
+                parameter = :initial_prob
+            )
+        )
         pv
     else
         pv = zeros(Float64, n)
@@ -501,13 +598,15 @@ function _build_network_model(g::SimpleGraph{Int}, W::Matrix{Float64},
     return NetworkEpidemicModel(g, W, model_type, bf, gf, init_inf, p0)
 end
 
-function NetworkEpidemicModel(graph::AbstractGraph;
-                              weights::Union{Nothing,AbstractMatrix{<:Real}}=nothing,
-                              model_type::Symbol=:SIR,
-                              beta::Real,
-                              gamma::Real,
-                              initial_infected::AbstractVector{<:Integer}=Int[1],
-                              initial_prob::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function NetworkEpidemicModel(
+        graph::AbstractGraph;
+        weights::Union{Nothing, AbstractMatrix{<:Real}} = nothing,
+        model_type::Symbol = :SIR,
+        beta::Real,
+        gamma::Real,
+        initial_infected::AbstractVector{<:Integer} = Int[1],
+        initial_prob::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     g = SimpleGraph{Int}(graph)
     n = nv(g)
     W = if weights === nothing
@@ -522,20 +621,28 @@ function NetworkEpidemicModel(graph::AbstractGraph;
     else
         Matrix{Float64}(weights)
     end
-    return _build_network_model(g, W, model_type, beta, gamma, initial_infected,
-                                initial_prob)
+    return _build_network_model(
+        g, W, model_type, beta, gamma, initial_infected,
+        initial_prob
+    )
 end
 
-function NetworkEpidemicModel(weights::AbstractMatrix{<:Real};
-                              model_type::Symbol=:SIR,
-                              beta::Real,
-                              gamma::Real,
-                              initial_infected::AbstractVector{<:Integer}=Int[1],
-                              initial_prob::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function NetworkEpidemicModel(
+        weights::AbstractMatrix{<:Real};
+        model_type::Symbol = :SIR,
+        beta::Real,
+        gamma::Real,
+        initial_infected::AbstractVector{<:Integer} = Int[1],
+        initial_prob::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     n, m = size(weights)
     (n == m && n >= 1) ||
-        throw(TransmissionDomainError("weights must be a non-empty square matrix";
-                                      parameter=:weights))
+        throw(
+        TransmissionDomainError(
+            "weights must be a non-empty square matrix";
+            parameter = :weights
+        )
+    )
     W = Matrix{Float64}(weights)
     g = SimpleGraph{Int}(n)
     for i in 1:n, j in (i + 1):n
@@ -543,8 +650,10 @@ function NetworkEpidemicModel(weights::AbstractMatrix{<:Real};
             add_edge!(g, i, j)
         end
     end
-    return _build_network_model(g, W, model_type, beta, gamma, initial_infected,
-                                initial_prob)
+    return _build_network_model(
+        g, W, model_type, beta, gamma, initial_infected,
+        initial_prob
+    )
 end
 
 """
@@ -566,13 +675,15 @@ function network_epidemic_threshold(model::NetworkEpidemicModel)
     lam_max = max(0.0, lam_max)
     r0_spec = (model.beta / model.gamma) * lam_max
     beta_c = lam_max > 0.0 ? (model.gamma / lam_max) : Inf
-    strengths = vec(sum(model.weights; dims=2))
+    strengths = vec(sum(model.weights; dims = 2))
     k1 = mean(strengths)
     k2 = mean(x -> x * x, strengths)
     het = k1 > 0.0 ? (k2 / k1) : 0.0
-    return (; spectral_radius=lam_max, r0_spectral=r0_spec, critical_beta=beta_c,
-            mean_degree=k1, second_moment_degree=k2, heterogeneity_ratio=het,
-            above_threshold=r0_spec > 1.0)
+    return (;
+        spectral_radius = lam_max, r0_spectral = r0_spec, critical_beta = beta_c,
+        mean_degree = k1, second_moment_degree = k2, heterogeneity_ratio = het,
+        above_threshold = r0_spec > 1.0,
+    )
 end
 
 """
@@ -584,7 +695,7 @@ ODE on `model`:
 - `:SIR` (length `2N`, state `[s_1..s_N, i_1..i_N]`): `ds_k/dt = -beta * s_k * Σ_j A_{kj} i_j`,
   `di_k/dt = beta * s_k * Σ_j A_{kj} i_j - gamma * i_k`.
 """
-function network_ode_rhs(model::NetworkEpidemicModel, u::AbstractVector, t::Real=0.0)
+function network_ode_rhs(model::NetworkEpidemicModel, u::AbstractVector, t::Real = 0.0)
     _ = t
     n = nv(model.graph)
     T = promote_type(eltype(u), Float64)
@@ -658,11 +769,13 @@ end
 Integrate the deterministic NIMFA mean-field ODE for [`NetworkEpidemicModel`](@ref) using
 the built-in fixed-step RK4 integrator.
 """
-function simulate_network_ode(model::NetworkEpidemicModel;
-                              tspan::Tuple{Real,Real}=(0.0, 30.0),
-                              dt::Real=0.02,
-                              u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                              clamp_nonnegative::Bool=false)
+function simulate_network_ode(
+        model::NetworkEpidemicModel;
+        tspan::Tuple{Real, Real} = (0.0, 30.0),
+        dt::Real = 0.02,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        clamp_nonnegative::Bool = false
+    )
     n = nv(model.graph)
     init = if u0 !== nothing
         Float64.(u0)
@@ -671,8 +784,10 @@ function simulate_network_ode(model::NetworkEpidemicModel;
     else
         vcat(1.0 .- model.initial_prob, copy(model.initial_prob))
     end
-    times, states = _rk4_integrate(_NetworkODERHSWrap(model), init, tspan, dt;
-                                   clamp_nonnegative)
+    times, states = _rk4_integrate(
+        _NetworkODERHSWrap(model), init, tspan, dt;
+        clamp_nonnegative
+    )
     if model.model_type === :SIS
         I_mat = copy(states)
         S_mat = 1.0 .- I_mat
@@ -682,8 +797,8 @@ function simulate_network_ode(model::NetworkEpidemicModel;
         I_mat = states[:, (n + 1):(2n)]
         R_mat = 1.0 .- S_mat .- I_mat
     end
-    exp_I = vec(sum(I_mat; dims=2))
-    exp_R = vec(sum(R_mat; dims=2))
+    exp_I = vec(sum(I_mat; dims = 2))
+    exp_R = vec(sum(R_mat; dims = 2))
     return NetworkODESimulation(times, S_mat, I_mat, R_mat, exp_I, exp_R, model)
 end
 
@@ -727,10 +842,12 @@ end
 Simulate an exact continuous-time Markov chain epidemic on `model` via the direct-method
 Gillespie Stochastic Simulation Algorithm (SSA). Fully deterministic for a given `rng`.
 """
-function simulate_network_ssa(model::NetworkEpidemicModel;
-                              tmax::Real=50.0,
-                              rng::AbstractRNG=Xoshiro(1),
-                              max_events::Integer=1_000_000)
+function simulate_network_ssa(
+        model::NetworkEpidemicModel;
+        tmax::Real = 50.0,
+        rng::AbstractRNG = Xoshiro(1),
+        max_events::Integer = 1_000_000
+    )
     t_end = Float64(tmax)
     (isfinite(t_end) && t_end > 0.0) ||
         throw(ArgumentError("tmax must be finite and positive, got $tmax"))
@@ -898,8 +1015,10 @@ function simulate_network_ssa(model::NetworkEpidemicModel;
         @warn "simulate_network_ssa reached max_events=$max_events before tmax=$t_end" t nI
     end
     final_sz = count(ever_infected)
-    return NetworkSSASimulation(times, S_hist, I_hist, R_hist, node_state, final_sz, peak_I,
-                                ext_time, n_events, model)
+    return NetworkSSASimulation(
+        times, S_hist, I_hist, R_hist, node_state, final_sz, peak_I,
+        ext_time, n_events, model
+    )
 end
 
 """
@@ -912,19 +1031,23 @@ Run `n_replicates` independent seeded Gillespie SSA realisations of `model` and 
 summary statistics `(; n_replicates, mean_final_size, std_final_size, mean_peak_infected,
 outbreak_probability, replicates)`.
 """
-function simulate_network_ssa_ensemble(model::NetworkEpidemicModel;
-                                       n_replicates::Integer=50,
-                                       tmax::Real=50.0,
-                                       outbreak_fraction::Real=0.1,
-                                       rng::AbstractRNG=Xoshiro(1))
+function simulate_network_ssa_ensemble(
+        model::NetworkEpidemicModel;
+        n_replicates::Integer = 50,
+        tmax::Real = 50.0,
+        outbreak_fraction::Real = 0.1,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     nr = Int(n_replicates)
     nr >= 1 || throw(ArgumentError("n_replicates must be >= 1, got $n_replicates"))
     reps = Vector{NetworkSSASimulation}(undef, nr)
     sizes = Vector{Float64}(undef, nr)
     peaks = Vector{Float64}(undef, nr)
     n_nodes = nv(model.graph)
-    thresh = max(length(model.initial_infected) + 1,
-                 ceil(Int, Float64(outbreak_fraction) * n_nodes))
+    thresh = max(
+        length(model.initial_infected) + 1,
+        ceil(Int, Float64(outbreak_fraction) * n_nodes)
+    )
     n_outbreaks = 0
     for r in 1:nr
         sim = simulate_network_ssa(model; tmax, rng)
@@ -933,9 +1056,11 @@ function simulate_network_ssa_ensemble(model::NetworkEpidemicModel;
         peaks[r] = Float64(sim.peak_infected)
         sim.final_size >= thresh && (n_outbreaks += 1)
     end
-    return (; n_replicates=nr, mean_final_size=mean(sizes),
-            std_final_size=nr > 1 ? std(sizes) : 0.0,
-            mean_peak_infected=mean(peaks),
-            outbreak_probability=n_outbreaks / nr,
-            replicates=reps)
+    return (;
+        n_replicates = nr, mean_final_size = mean(sizes),
+        std_final_size = nr > 1 ? std(sizes) : 0.0,
+        mean_peak_infected = mean(peaks),
+        outbreak_probability = n_outbreaks / nr,
+        replicates = reps,
+    )
 end

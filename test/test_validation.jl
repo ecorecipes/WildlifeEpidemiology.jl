@@ -15,139 +15,163 @@ end
 
 function _at_time(times::Vector{Float64}, vals::AbstractVector{Float64}, t::Float64)
     idx = argmin(abs.(times .- t))
-    @assert abs(times[idx] - t) < 1e-6 "time $t not on grid (nearest $(times[idx]))"
+    @assert abs(times[idx] - t) < 1.0e-6 "time $t not on grid (nearest $(times[idx]))"
     return vals[idx]
 end
 
 @testset "Cross-language validation against R (rTPC, deSolve, igraph) and Python (numpy, scipy)" begin
-    r_fix = JSON.parsefile(joinpath(@__DIR__, "fixtures", "validation",
-                                    "r_epidemiology_reference.json"))
-    py_fix = JSON.parsefile(joinpath(@__DIR__, "fixtures", "validation",
-                                     "python_epidemiology_reference.json"))
+    r_fix = JSON.parsefile(
+        joinpath(
+            @__DIR__, "fixtures", "validation",
+            "r_epidemiology_reference.json"
+        )
+    )
+    py_fix = JSON.parsefile(
+        joinpath(
+            @__DIR__, "fixtures", "validation",
+            "python_epidemiology_reference.json"
+        )
+    )
 
     @testset "R rTPC 1.1.0: Thermal performance curves" begin
         Ts = Float64.(r_fix["rtpc"]["temperatures"])
 
-        b1 = BriereTPC(1.93e-4, 12.22, 37.46; m=2.0)
-        @test evaluate_tpc(b1, Ts) ≈ Float64.(r_fix["rtpc"]["briere1"]["values"]) atol = 1e-14
+        b1 = BriereTPC(1.93e-4, 12.22, 37.46; m = 2.0)
+        @test evaluate_tpc(b1, Ts) ≈ Float64.(r_fix["rtpc"]["briere1"]["values"]) atol = 1.0e-14
 
-        b2 = BriereTPC(1.2e-4, 10.0, 38.0; m=3.0)
-        @test evaluate_tpc(b2, Ts) ≈ Float64.(r_fix["rtpc"]["briere2"]["values"]) atol = 1e-14
+        b2 = BriereTPC(1.2e-4, 10.0, 38.0; m = 3.0)
+        @test evaluate_tpc(b2, Ts) ≈ Float64.(r_fix["rtpc"]["briere2"]["values"]) atol = 1.0e-14
 
         ss = SharpeSchoolfieldTPC(1.0, 0.65, 3.2, 31.0, 20.0)
         @test evaluate_tpc(ss, Ts) ≈
-              Float64.(r_fix["rtpc"]["sharpe_schoolfield"]["values"]) rtol = 1e-13 atol = 1e-14
+            Float64.(r_fix["rtpc"]["sharpe_schoolfield"]["values"]) rtol = 1.0e-13 atol = 1.0e-14
 
         g = GaussianTPC(0.85, 24.0, 5.5)
-        @test evaluate_tpc(g, Ts) ≈ Float64.(r_fix["rtpc"]["gaussian"]["values"]) atol = 1e-14
+        @test evaluate_tpc(g, Ts) ≈ Float64.(r_fix["rtpc"]["gaussian"]["values"]) atol = 1.0e-14
 
         q = QuadraticTPC(8.49e-4, 17.05, 35.83)
-        @test evaluate_tpc(q, Ts) ≈ Float64.(r_fix["rtpc"]["quadratic"]["values"]) atol = 1e-14
+        @test evaluate_tpc(q, Ts) ≈ Float64.(r_fix["rtpc"]["quadratic"]["values"]) atol = 1.0e-14
     end
 
     @testset "R deSolve 1.42: Multi-host SIRW, Anderson-May, Ross-Macdonald, CWD, Coinfection" begin
         # 1. Multi-host + environmental pool SIRW
-        mh = MultiHostEnvModel(; beta=[0.004 0.001; 0.0015 0.0008], gamma=[0.25, 0.20],
-                               mu=[0.02, 0.015], alpha=[0.05, 0.02], N0=[100.0, 60.0],
-                               S0=[95.0, 60.0], I0=[5.0, 0.0], shedding=[0.8, 0.2],
-                               env_transmission=[0.0005, 0.0003], env_decay=0.15, W0=0.5)
-        sim_mh = simulate_multihost(mh; tspan=(0.0, 60.0), dt=0.01)
+        mh = MultiHostEnvModel(;
+            beta = [0.004 0.001; 0.0015 0.0008], gamma = [0.25, 0.2],
+            mu = [0.02, 0.015], alpha = [0.05, 0.02], N0 = [100.0, 60.0],
+            S0 = [95.0, 60.0], I0 = [5.0, 0.0], shedding = [0.8, 0.2],
+            env_transmission = [0.0005, 0.0003], env_decay = 0.15, W0 = 0.5
+        )
+        sim_mh = simulate_multihost(mh; tspan = (0.0, 60.0), dt = 0.01)
         ref_mh = r_fix["multihost_sirw"]
         ref_mh_mat = _json_mat(ref_mh["states"])
         for (k, t) in enumerate(Float64.(ref_mh["times"]))
             idx = argmin(abs.(sim_mh.times .- t))
-            @test vec(sim_mh.states[idx, :]) ≈ vec(ref_mh_mat[k, :]) rtol = 1e-5 atol = 1e-5
+            @test vec(sim_mh.states[idx, :]) ≈ vec(ref_mh_mat[k, :]) rtol = 1.0e-5 atol = 1.0e-5
         end
 
         # 2. Anderson & May (1978) 2D stable, 2D oscillating, and 3D larval models
-        am_st = AndersonMayMacroparasiteModel(; a=1.5, b=0.5, alpha=0.02, delta=0.0,
-                                              lambda=8.0, mu=0.8, gamma=5.0, beta=0.05,
-                                              k=0.8, H0=80.0, M0=15.0)
-        sim_st = simulate_macroparasite(am_st; tspan=(0.0, 40.0), dt=0.005)
+        am_st = AndersonMayMacroparasiteModel(;
+            a = 1.5, b = 0.5, alpha = 0.02, delta = 0.0,
+            lambda = 8.0, mu = 0.8, gamma = 5.0, beta = 0.05,
+            k = 0.8, H0 = 80.0, M0 = 15.0
+        )
+        sim_st = simulate_macroparasite(am_st; tspan = (0.0, 40.0), dt = 0.005)
         ref_st = r_fix["anderson_may"]["stable_2d"]
         for (k, t) in enumerate(Float64.(ref_st["times"]))
-            @test _at_time(sim_st.times, sim_st.H, t) ≈ Float64(ref_st["H"][k]) rtol = 1e-5 atol = 1e-5
-            @test _at_time(sim_st.times, sim_st.M, t) ≈ Float64(ref_st["M"][k]) rtol = 1e-5 atol = 1e-5
+            @test _at_time(sim_st.times, sim_st.H, t) ≈ Float64(ref_st["H"][k]) rtol = 1.0e-5 atol = 1.0e-5
+            @test _at_time(sim_st.times, sim_st.M, t) ≈ Float64(ref_st["M"][k]) rtol = 1.0e-5 atol = 1.0e-5
         end
 
-        am_cy = AndersonMayMacroparasiteModel(; a=1.8, b=0.6, alpha=0.02, delta=0.015,
-                                              lambda=10.0, mu=1.0, gamma=6.0, beta=0.06,
-                                              k=1.0, carrying_capacity=500.0, H0=120.0,
-                                              M0=20.0)
-        sim_cy = simulate_macroparasite(am_cy; tspan=(0.0, 30.0), dt=0.005)
+        am_cy = AndersonMayMacroparasiteModel(;
+            a = 1.8, b = 0.6, alpha = 0.02, delta = 0.015,
+            lambda = 10.0, mu = 1.0, gamma = 6.0, beta = 0.06,
+            k = 1.0, carrying_capacity = 500.0, H0 = 120.0,
+            M0 = 20.0
+        )
+        sim_cy = simulate_macroparasite(am_cy; tspan = (0.0, 30.0), dt = 0.005)
         ref_cy = r_fix["anderson_may"]["cycle_2d"]
         for (k, t) in enumerate(Float64.(ref_cy["times"]))
-            @test _at_time(sim_cy.times, sim_cy.H, t) ≈ Float64(ref_cy["H"][k]) rtol = 1e-5 atol = 1e-5
-            @test _at_time(sim_cy.times, sim_cy.M, t) ≈ Float64(ref_cy["M"][k]) rtol = 1e-5 atol = 1e-5
+            @test _at_time(sim_cy.times, sim_cy.H, t) ≈ Float64(ref_cy["H"][k]) rtol = 1.0e-5 atol = 1.0e-5
+            @test _at_time(sim_cy.times, sim_cy.M, t) ≈ Float64(ref_cy["M"][k]) rtol = 1.0e-5 atol = 1.0e-5
         end
 
-        am_3d = AndersonMayMacroparasiteModel(; a=1.5, b=0.5, alpha=0.02, delta=0.0,
-                                              lambda=8.0, mu=0.8, gamma=5.0, beta=0.05,
-                                              k=0.8, include_larvae=true, H0=80.0, M0=15.0)
-        sim_3d = simulate_macroparasite(am_3d; tspan=(0.0, 30.0), dt=0.005)
+        am_3d = AndersonMayMacroparasiteModel(;
+            a = 1.5, b = 0.5, alpha = 0.02, delta = 0.0,
+            lambda = 8.0, mu = 0.8, gamma = 5.0, beta = 0.05,
+            k = 0.8, include_larvae = true, H0 = 80.0, M0 = 15.0
+        )
+        sim_3d = simulate_macroparasite(am_3d; tspan = (0.0, 30.0), dt = 0.005)
         ref_3d = r_fix["anderson_may"]["larvae_3d"]
         for (k, t) in enumerate(Float64.(ref_3d["times"]))
-            @test _at_time(sim_3d.times, sim_3d.H, t) ≈ Float64(ref_3d["H"][k]) rtol = 1e-5 atol = 1e-5
-            @test _at_time(sim_3d.times, sim_3d.M, t) ≈ Float64(ref_3d["M"][k]) rtol = 1e-5 atol = 1e-5
-            @test _at_time(sim_3d.times, sim_3d.L, t) ≈ Float64(ref_3d["L"][k]) rtol = 1e-5 atol = 1e-4
+            @test _at_time(sim_3d.times, sim_3d.H, t) ≈ Float64(ref_3d["H"][k]) rtol = 1.0e-5 atol = 1.0e-5
+            @test _at_time(sim_3d.times, sim_3d.M, t) ≈ Float64(ref_3d["M"][k]) rtol = 1.0e-5 atol = 1.0e-5
+            @test _at_time(sim_3d.times, sim_3d.L, t) ≈ Float64(ref_3d["L"][k]) rtol = 1.0e-5 atol = 1.0e-4
         end
 
         # 3. Ross-Macdonald with exponential EIP
-        rm = RossMacdonaldModel(; a=0.30, b=0.50, c=0.40, r=0.05, mu_v=0.10, nu_v=0.10,
-                                M=4.0, H=1.0, x0=0.02, z0=0.01, e_v0=0.0)
-        sim_rm = simulate_ross_macdonald(rm; tspan=(0.0, 120.0), dt=0.02)
+        rm = RossMacdonaldModel(;
+            a = 0.3, b = 0.5, c = 0.4, r = 0.05, mu_v = 0.1, nu_v = 0.1,
+            M = 4.0, H = 1.0, x0 = 0.02, z0 = 0.01, e_v0 = 0.0
+        )
+        sim_rm = simulate_ross_macdonald(rm; tspan = (0.0, 120.0), dt = 0.02)
         ref_rm = r_fix["ross_macdonald_eip"]
         for (k, t) in enumerate(Float64.(ref_rm["times"]))
             @test _at_time(sim_rm.times, sim_rm.host_prevalence[:, 1], t) ≈
-                  Float64(ref_rm["x"][k]) atol = 1e-6
+                Float64(ref_rm["x"][k]) atol = 1.0e-6
             @test _at_time(sim_rm.times, sim_rm.vector_exposed, t) ≈
-                  Float64(ref_rm["e_v"][k]) atol = 1e-6
+                Float64(ref_rm["e_v"][k]) atol = 1.0e-6
             @test _at_time(sim_rm.times, sim_rm.vector_infectious, t) ≈
-                  Float64(ref_rm["z"][k]) atol = 1e-6
+                Float64(ref_rm["z"][k]) atol = 1.0e-6
         end
 
         # 4. CWD Prion model (baseline and controlled)
         cwd_b = CWDPrionModel()
-        sim_cb = simulate_cwd(cwd_b; tspan=(0.0, 40.0), dt=0.01)
+        sim_cb = simulate_cwd(cwd_b; tspan = (0.0, 40.0), dt = 0.01)
         ref_cb = r_fix["cwd_prion"]["baseline"]
         ref_cb_mat = _json_mat(ref_cb["states"])
         for (k, t) in enumerate(Float64.(ref_cb["times"]))
             idx = argmin(abs.(sim_cb.times .- t))
-            @test vec(sim_cb.states[idx, :]) ≈ vec(ref_cb_mat[k, :]) rtol = 1e-5 atol = 1e-5
+            @test vec(sim_cb.states[idx, :]) ≈ vec(ref_cb_mat[k, :]) rtol = 1.0e-5 atol = 1.0e-5
         end
 
-        cwd_c = CWDPrionModel(; harvest_infected=0.35, carcass_removal=0.70,
-                              vaccination_rate=0.08)
-        sim_cc = simulate_cwd(cwd_c; tspan=(0.0, 40.0), dt=0.01)
+        cwd_c = CWDPrionModel(;
+            harvest_infected = 0.35, carcass_removal = 0.7,
+            vaccination_rate = 0.08
+        )
+        sim_cc = simulate_cwd(cwd_c; tspan = (0.0, 40.0), dt = 0.01)
         ref_cc = r_fix["cwd_prion"]["controlled"]
         ref_cc_mat = _json_mat(ref_cc["states"])
         for (k, t) in enumerate(Float64.(ref_cc["times"]))
             idx = argmin(abs.(sim_cc.times .- t))
-            @test vec(sim_cc.states[idx, :]) ≈ vec(ref_cc_mat[k, :]) rtol = 1e-5 atol = 1e-5
+            @test vec(sim_cc.states[idx, :]) ≈ vec(ref_cc_mat[k, :]) rtol = 1.0e-5 atol = 1.0e-5
         end
 
         # 5. Coinfection SIS & SIR closed
-        co_sis = CoinfectionModel(; variant=:SIS, beta1=0.60, beta2=0.18, gamma1=0.25,
-                                  gamma2=0.25, sigma12=2.2, sigma21=1.0, kappa1=1.1,
-                                  kappa2=1.2, mu=0.02, alpha12=0.05, N0=1.0, I1_0=0.04,
-                                  I2_0=0.01)
-        sim_csis = simulate_coinfection(co_sis; tspan=(0.0, 60.0), dt=0.01)
+        co_sis = CoinfectionModel(;
+            variant = :SIS, beta1 = 0.6, beta2 = 0.18, gamma1 = 0.25,
+            gamma2 = 0.25, sigma12 = 2.2, sigma21 = 1.0, kappa1 = 1.1,
+            kappa2 = 1.2, mu = 0.02, alpha12 = 0.05, N0 = 1.0, I1_0 = 0.04,
+            I2_0 = 0.01
+        )
+        sim_csis = simulate_coinfection(co_sis; tspan = (0.0, 60.0), dt = 0.01)
         ref_csis = r_fix["coinfection"]["sis"]
         ref_csis_mat = _json_mat(ref_csis["states"])
         for (k, t) in enumerate(Float64.(ref_csis["times"]))
             idx = argmin(abs.(sim_csis.times .- t))
-            @test vec(sim_csis.states[idx, :]) ≈ vec(ref_csis_mat[k, :]) atol = 1e-6
+            @test vec(sim_csis.states[idx, :]) ≈ vec(ref_csis_mat[k, :]) atol = 1.0e-6
         end
 
-        co_sir = CoinfectionModel(; variant=:SIR, beta1=0.55, beta2=0.45, gamma1=0.20,
-                                  gamma2=0.18, sigma12=0.35, sigma21=0.50, N0=1.0,
-                                  I1_0=0.02, I2_0=0.02)
-        sim_csir = simulate_coinfection(co_sir; tspan=(0.0, 60.0), dt=0.01)
+        co_sir = CoinfectionModel(;
+            variant = :SIR, beta1 = 0.55, beta2 = 0.45, gamma1 = 0.2,
+            gamma2 = 0.18, sigma12 = 0.35, sigma21 = 0.5, N0 = 1.0,
+            I1_0 = 0.02, I2_0 = 0.02
+        )
+        sim_csir = simulate_coinfection(co_sir; tspan = (0.0, 60.0), dt = 0.01)
         ref_csir = r_fix["coinfection"]["sir_closed"]
         ref_csir_mat = _json_mat(ref_csir["states"])
         for (k, t) in enumerate(Float64.(ref_csir["times"]))
             idx = argmin(abs.(sim_csir.times .- t))
-            @test vec(sim_csir.states[idx, :]) ≈ vec(ref_csir_mat[k, :]) atol = 1e-6
+            @test vec(sim_csir.states[idx, :]) ≈ vec(ref_csir_mat[k, :]) atol = 1.0e-6
         end
     end
 
@@ -157,119 +181,141 @@ end
         for edge in ig["edges_1based"]
             add_edge!(g, Int(edge[1]), Int(edge[2]))
         end
-        net = NetworkEpidemicModel(g; beta=Float64(ig["beta"]), gamma=Float64(ig["gamma"]))
+        net = NetworkEpidemicModel(g; beta = Float64(ig["beta"]), gamma = Float64(ig["gamma"]))
         thr = network_epidemic_threshold(net)
-        @test thr.spectral_radius ≈ Float64(ig["spectral_radius"]) atol = 1e-12
-        @test thr.mean_degree ≈ Float64(ig["mean_degree"]) atol = 1e-12
-        @test thr.second_moment_degree ≈ Float64(ig["second_moment_degree"]) atol = 1e-12
-        @test thr.heterogeneity_ratio ≈ Float64(ig["heterogeneity_ratio"]) atol = 1e-12
-        @test thr.r0_spectral ≈ Float64(ig["r0_spectral"]) atol = 1e-12
+        @test thr.spectral_radius ≈ Float64(ig["spectral_radius"]) atol = 1.0e-12
+        @test thr.mean_degree ≈ Float64(ig["mean_degree"]) atol = 1.0e-12
+        @test thr.second_moment_degree ≈ Float64(ig["second_moment_degree"]) atol = 1.0e-12
+        @test thr.heterogeneity_ratio ≈ Float64(ig["heterogeneity_ratio"]) atol = 1.0e-12
+        @test thr.r0_spectral ≈ Float64(ig["r0_spectral"]) atol = 1.0e-12
     end
 
     @testset "Python numpy 2.0.2 / scipy 1.13.1: NGM, Type-Reprod, Floquet R0, Mordecai, Coinf, Surveillance" begin
         # 1. NGM & Type-Reproduction Numbers
-        F3 = [0.36 0.14 0.02; 0.18 0.22 0.04; 0.10 0.08 0.03]
-        V3 = Matrix(Diagonal([0.25, 0.30, 0.40]))
+        F3 = [0.36 0.14 0.02; 0.18 0.22 0.04; 0.1 0.08 0.03]
+        V3 = Matrix(Diagonal([0.25, 0.3, 0.4]))
         ngm3 = next_generation_matrix(F3, V3)
         ref3 = py_fix["ngm_3host"]
-        @test ngm3.K ≈ _json_mat(ref3["K"]) atol = 1e-13
-        @test ngm3.r0 ≈ Float64(ref3["r0"]) atol = 1e-13
-        @test ngm3.dominant_eigenvector ≈ Float64.(ref3["w"]) atol = 1e-12
-        @test ngm3.elasticity ≈ _json_mat(ref3["elasticity"]) atol = 1e-12
+        @test ngm3.K ≈ _json_mat(ref3["K"]) atol = 1.0e-13
+        @test ngm3.r0 ≈ Float64(ref3["r0"]) atol = 1.0e-13
+        @test ngm3.dominant_eigenvector ≈ Float64.(ref3["w"]) atol = 1.0e-12
+        @test ngm3.elasticity ≈ _json_mat(ref3["elasticity"]) atol = 1.0e-12
 
         tr1 = type_reproduction_number(ngm3, 1)
-        @test tr1.T_type ≈ Float64(py_fix["type_reproduction"]["target_1"]["T_type"]) atol = 1e-12
+        @test tr1.T_type ≈ Float64(py_fix["type_reproduction"]["target_1"]["T_type"]) atol = 1.0e-12
         @test tr1.critical_control_effort ≈
-              Float64(py_fix["type_reproduction"]["target_1"]["p_c"]) atol = 1e-12
+            Float64(py_fix["type_reproduction"]["target_1"]["p_c"]) atol = 1.0e-12
 
         tr2 = type_reproduction_number(ngm3, 2)
         @test tr2.controllable ==
-              Bool(py_fix["type_reproduction"]["target_2"]["controllable"])
+            Bool(py_fix["type_reproduction"]["target_2"]["controllable"])
         @test tr2.untargeted_r0 ≈
-              Float64(py_fix["type_reproduction"]["target_2"]["untargeted_r0"]) atol = 1e-12
+            Float64(py_fix["type_reproduction"]["target_2"]["untargeted_r0"]) atol = 1.0e-12
 
         tr12 = type_reproduction_number(ngm3, [1, 2])
-        @test tr12.T_type ≈ Float64(py_fix["type_reproduction"]["target_1_2"]["T_type"]) atol = 1e-12
+        @test tr12.T_type ≈ Float64(py_fix["type_reproduction"]["target_1_2"]["T_type"]) atol = 1.0e-12
 
         # 2-host + environmental SIRW NGM
-        mh = MultiHostEnvModel(; beta=[0.004 0.001; 0.0015 0.0008], gamma=[0.25, 0.20],
-                               mu=[0.02, 0.015], alpha=[0.05, 0.02], N0=[100.0, 60.0],
-                               shedding=[0.8, 0.2], env_transmission=[0.0005, 0.0003],
-                               env_decay=0.15)
-        @test multihost_ngm(mh).r0 ≈ Float64(py_fix["ngm_sirw"]["r0"]) atol = 1e-12
+        mh = MultiHostEnvModel(;
+            beta = [0.004 0.001; 0.0015 0.0008], gamma = [0.25, 0.2],
+            mu = [0.02, 0.015], alpha = [0.05, 0.02], N0 = [100.0, 60.0],
+            shedding = [0.8, 0.2], env_transmission = [0.0005, 0.0003],
+            env_decay = 0.15
+        )
+        @test multihost_ngm(mh).r0 ≈ Float64(py_fix["ngm_sirw"]["r0"]) atol = 1.0e-12
 
         # 2. Seasonal Floquet R0 (Bacaër & Guernaoui 2006)
         V_vec = [0.5 0.0; 0.0 2.0]
         for (eps, key) in ((0.0, "eps_0_0"), (0.5, "eps_0_5"), (0.85, "eps_0_85"))
             ref_fl = py_fix["seasonal_floquet"]["vector_borne"][key]
-            sf = seasonal_floquet_r0(t -> [0.0 1.8 * (1.0 + eps * cos(2π * t));
-                                           0.9 * (1.0 + eps * cos(2π * t)) 0.0],
-                                     t -> V_vec, 1.0; n_steps=200)
-            @test sf.r0 ≈ Float64(ref_fl["r0"]) atol = 1e-8
-            @test sf.time_averaged_r0 ≈ Float64(ref_fl["time_averaged_r0"]) atol = 1e-10
+            sf = seasonal_floquet_r0(
+                t -> [
+                    0.0 1.8 * (1.0 + eps * cos(2π * t));
+                    0.9 * (1.0 + eps * cos(2π * t)) 0.0
+                ],
+                t -> V_vec, 1.0; n_steps = 200
+            )
+            @test sf.r0 ≈ Float64(ref_fl["r0"]) atol = 1.0e-8
+            @test sf.time_averaged_r0 ≈ Float64(ref_fl["time_averaged_r0"]) atol = 1.0e-10
             @test maximum(abs, eigvals(sf.monodromy_at_one)) ≈
-                  Float64(ref_fl["rho_at_one"]) atol = 1e-8
+                Float64(ref_fl["rho_at_one"]) atol = 1.0e-8
         end
 
-        sf_seir = seasonal_floquet_r0(t -> [0.0 12.0 * (1.0 + 0.7 * cos(2π * t));
-                                            0.0 0.0],
-                                      t -> [6.0 0.0; -6.0 5.0], 1.0; n_steps=200)
-        @test sf_seir.r0 ≈ Float64(py_fix["seasonal_floquet"]["seir"]["r0"]) atol = 1e-7
+        sf_seir = seasonal_floquet_r0(
+            t -> [
+                0.0 12.0 * (1.0 + 0.7 * cos(2π * t));
+                0.0 0.0
+            ],
+            t -> [6.0 0.0; -6.0 5.0], 1.0; n_steps = 200
+        )
+        @test sf_seir.r0 ≈ Float64(py_fix["seasonal_floquet"]["seir"]["r0"]) atol = 1.0e-7
 
         # 3. Mordecai et al. (2017) thermal R0(T)
         ref_m = py_fix["mordecai_thermal_r0"]
-        curve_m = thermal_r0_curve(collect(12.0:0.25:38.0);
-                                   a=BriereTPC(2.02e-4, 13.35, 40.08),
-                                   bc=QuadraticTPC(8.49e-4, 17.05, 35.83),
-                                   pdr=BriereTPC(6.65e-5, 10.68, 45.90),
-                                   lifespan=QuadraticTPC(1.48e-1, 9.16, 37.73),
-                                   EFD=BriereTPC(8.56e-3, 14.58, 34.61),
-                                   pEA=QuadraticTPC(5.99e-3, 13.56, 38.29),
-                                   MDR=BriereTPC(7.86e-5, 11.36, 39.17),
-                                   density_scale=0.02, r_h=0.14)
-        @test curve_m.Topt ≈ Float64(ref_m["Topt"]) atol = 1e-6
-        @test curve_m.r0_max ≈ Float64(ref_m["r0_max"]) atol = 1e-8
-        @test curve_m.Tmin_persistence ≈ Float64(ref_m["Tmin_persistence"]) atol = 1e-7
-        @test curve_m.Tmax_persistence ≈ Float64(ref_m["Tmax_persistence"]) atol = 1e-7
+        curve_m = thermal_r0_curve(
+            collect(12.0:0.25:38.0);
+            a = BriereTPC(2.02e-4, 13.35, 40.08),
+            bc = QuadraticTPC(8.49e-4, 17.05, 35.83),
+            pdr = BriereTPC(6.65e-5, 10.68, 45.9),
+            lifespan = QuadraticTPC(1.48e-1, 9.16, 37.73),
+            EFD = BriereTPC(8.56e-3, 14.58, 34.61),
+            pEA = QuadraticTPC(5.99e-3, 13.56, 38.29),
+            MDR = BriereTPC(7.86e-5, 11.36, 39.17),
+            density_scale = 0.02, r_h = 0.14
+        )
+        @test curve_m.Topt ≈ Float64(ref_m["Topt"]) atol = 1.0e-6
+        @test curve_m.r0_max ≈ Float64(ref_m["r0_max"]) atol = 1.0e-8
+        @test curve_m.Tmin_persistence ≈ Float64(ref_m["Tmin_persistence"]) atol = 1.0e-7
+        @test curve_m.Tmax_persistence ≈ Float64(ref_m["Tmax_persistence"]) atol = 1.0e-7
 
         # 4. Ross-Macdonald multi-host vectorial capacity & R0
-        rm_m = RossMacdonaldModel(; a=0.30, b=[0.5, 0.3], c=[0.4, 0.15], r=[0.05, 0.08],
-                                  mu_v=0.10, nu_v=0.10, M=4.0, H=[1.0, 2.0],
-                                  blood_meal_preference=[0.6, 0.4])
+        rm_m = RossMacdonaldModel(;
+            a = 0.3, b = [0.5, 0.3], c = [0.4, 0.15], r = [0.05, 0.08],
+            mu_v = 0.1, nu_v = 0.1, M = 4.0, H = [1.0, 2.0],
+            blood_meal_preference = [0.6, 0.4]
+        )
         ref_rm_m = py_fix["ross_macdonald_multihost"]
-        @test vectorial_capacity(rm_m; eip_mode=:fixed) ≈ Float64(ref_rm_m["vc_fixed"]) atol = 1e-13
-        @test vectorial_capacity(rm_m; eip_mode=:exponential) ≈ Float64(ref_rm_m["vc_exp"]) atol = 1e-13
-        @test ross_macdonald_r0(rm_m; eip_mode=:fixed).r0_ngm ≈
-              Float64(ref_rm_m["r0_ngm_fixed"]) atol = 1e-13
-        @test ross_macdonald_ngm(rm_m).r0 ≈ Float64(ref_rm_m["r0_ngm_exp"]) atol = 1e-13
+        @test vectorial_capacity(rm_m; eip_mode = :fixed) ≈ Float64(ref_rm_m["vc_fixed"]) atol = 1.0e-13
+        @test vectorial_capacity(rm_m; eip_mode = :exponential) ≈ Float64(ref_rm_m["vc_exp"]) atol = 1.0e-13
+        @test ross_macdonald_r0(rm_m; eip_mode = :fixed).r0_ngm ≈
+            Float64(ref_rm_m["r0_ngm_fixed"]) atol = 1.0e-13
+        @test ross_macdonald_ngm(rm_m).r0 ≈ Float64(ref_rm_m["r0_ngm_exp"]) atol = 1.0e-13
 
         # 5. Coinfection invasion R_{0, 2|1}
-        co_sis = CoinfectionModel(; variant=:SIS, beta1=0.60, beta2=0.18, gamma1=0.25,
-                                  gamma2=0.25, sigma12=2.2, sigma21=1.0, kappa1=1.1,
-                                  kappa2=1.2, mu=0.02, alpha12=0.05)
-        @test coinfection_invasion_r0(co_sis; resident=1).invasion_r0 ≈
-              Float64(py_fix["coinfection_invasion"]["sis_r0_2_given_1"]) atol = 1e-12
+        co_sis = CoinfectionModel(;
+            variant = :SIS, beta1 = 0.6, beta2 = 0.18, gamma1 = 0.25,
+            gamma2 = 0.25, sigma12 = 2.2, sigma21 = 1.0, kappa1 = 1.1,
+            kappa2 = 1.2, mu = 0.02, alpha12 = 0.05
+        )
+        @test coinfection_invasion_r0(co_sis; resident = 1).invasion_r0 ≈
+            Float64(py_fix["coinfection_invasion"]["sis_r0_2_given_1"]) atol = 1.0e-12
 
-        co_sir_dem = CoinfectionModel(; variant=:SIR, beta1=0.60, beta2=0.50, gamma1=0.20,
-                                      gamma2=0.20, sigma12=0.30, sigma21=0.40, mu=0.02)
-        @test coinfection_invasion_r0(co_sir_dem; resident=1).invasion_r0 ≈
-              Float64(py_fix["coinfection_invasion"]["sir_r0_2_given_1"]) atol = 1e-12
+        co_sir_dem = CoinfectionModel(;
+            variant = :SIR, beta1 = 0.6, beta2 = 0.5, gamma1 = 0.2,
+            gamma2 = 0.2, sigma12 = 0.3, sigma21 = 0.4, mu = 0.02
+        )
+        @test coinfection_invasion_r0(co_sir_dem; resident = 1).invasion_r0 ≈
+            Float64(py_fix["coinfection_invasion"]["sir_r0_2_given_1"]) atol = 1.0e-12
 
         # 6. Sentinel surveillance ObservationChannel & Bayesian posterior
         ref_sv = py_fix["sentinel_surveillance"]
-        ch_sv = sentinel_surveillance_channel(Float64.(ref_sv["prevalences"]);
-                                              n_sampled=Int(ref_sv["n_sampled"]),
-                                              sensitivity=Float64(ref_sv["sensitivity"]),
-                                              specificity=Float64(ref_sv["specificity"]),
-                                              state_names=[:absent, :low_prev, :endemic])
-        @test ch_sv.likelihood ≈ _json_mat(ref_sv["L_any_positive"]) atol = 1e-13
+        ch_sv = sentinel_surveillance_channel(
+            Float64.(ref_sv["prevalences"]);
+            n_sampled = Int(ref_sv["n_sampled"]),
+            sensitivity = Float64(ref_sv["sensitivity"]),
+            specificity = Float64(ref_sv["specificity"]),
+            state_names = [:absent, :low_prev, :endemic]
+        )
+        @test ch_sv.likelihood ≈ _json_mat(ref_sv["L_any_positive"]) atol = 1.0e-13
         prior_sv = Float64.(ref_sv["prior"])
         @test EcologicalMonitoring.posterior_belief(prior_sv, ch_sv, :none_detected) ≈
-              Float64.(ref_sv["posterior_none_detected"]) atol = 1e-13
+            Float64.(ref_sv["posterior_none_detected"]) atol = 1.0e-13
         @test EcologicalMonitoring.posterior_belief(prior_sv, ch_sv, :detected) ≈
-              Float64.(ref_sv["posterior_detected"]) atol = 1e-13
-        det_low = sentinel_detection_probabilities(0.02, 40; sensitivity=0.85,
-                                                   specificity=0.995)
-        @test det_low.count_pmf ≈ Float64.(ref_sv["count_pmf_low_prev"]) atol = 1e-13
+            Float64.(ref_sv["posterior_detected"]) atol = 1.0e-13
+        det_low = sentinel_detection_probabilities(
+            0.02, 40; sensitivity = 0.85,
+            specificity = 0.995
+        )
+        @test det_low.count_pmf ≈ Float64.(ref_sv["count_pmf_low_prev"]) atol = 1.0e-13
     end
 end

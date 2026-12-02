@@ -48,78 +48,137 @@ struct AndersonMayMacroparasiteModel
 end
 
 function AndersonMayMacroparasiteModel(;
-                                       a::Real,
-                                       b::Real,
-                                       alpha::Real,
-                                       delta::Real=0.0,
-                                       lambda::Real,
-                                       mu::Real,
-                                       gamma::Real,
-                                       beta::Real,
-                                       k::Real,
-                                       carrying_capacity::Real=Inf,
-                                       include_larvae::Bool=false,
-                                       H0::Real=10.0,
-                                       M0::Real=5.0,
-                                       L0::Union{Nothing,Real}=nothing)
+        a::Real,
+        b::Real,
+        alpha::Real,
+        delta::Real = 0.0,
+        lambda::Real,
+        mu::Real,
+        gamma::Real,
+        beta::Real,
+        k::Real,
+        carrying_capacity::Real = Inf,
+        include_larvae::Bool = false,
+        H0::Real = 10.0,
+        M0::Real = 5.0,
+        L0::Union{Nothing, Real} = nothing
+    )
     af, bf, alf, delf = Float64(a), Float64(b), Float64(alpha), Float64(delta)
     lamf, muf, gamf, betf = Float64(lambda), Float64(mu), Float64(gamma), Float64(beta)
     kf, Kf = Float64(k), Float64(carrying_capacity)
     h0f, m0f = Float64(H0), Float64(M0)
 
     (isfinite(af) && af > 0.0) ||
-        throw(TransmissionDomainError("host birth rate a must be finite and positive, got $a";
-                                      parameter=:a))
+        throw(
+        TransmissionDomainError(
+            "host birth rate a must be finite and positive, got $a";
+            parameter = :a
+        )
+    )
     (isfinite(bf) && bf >= 0.0) ||
-        throw(TransmissionDomainError("host mortality b must be finite and nonnegative, got $b";
-                                      parameter=:b))
+        throw(
+        TransmissionDomainError(
+            "host mortality b must be finite and nonnegative, got $b";
+            parameter = :b
+        )
+    )
     (isfinite(alf) && alf >= 0.0) ||
-        throw(TransmissionDomainError("parasite-induced mortality alpha must be nonnegative, got $alpha";
-                                      parameter=:alpha))
+        throw(
+        TransmissionDomainError(
+            "parasite-induced mortality alpha must be nonnegative, got $alpha";
+            parameter = :alpha
+        )
+    )
     (isfinite(delf) && delf >= 0.0) ||
-        throw(TransmissionDomainError("fecundity reduction delta must be nonnegative, got $delta";
-                                      parameter=:delta))
+        throw(
+        TransmissionDomainError(
+            "fecundity reduction delta must be nonnegative, got $delta";
+            parameter = :delta
+        )
+    )
     (alf + delf > 0.0) ||
-        throw(TransmissionDomainError("require alpha + delta > 0"; parameter=:alpha))
+        throw(TransmissionDomainError("require alpha + delta > 0"; parameter = :alpha))
     (isfinite(lamf) && lamf > 0.0) ||
-        throw(TransmissionDomainError("parasite egg/larva production lambda must be positive, got $lambda";
-                                      parameter=:lambda))
+        throw(
+        TransmissionDomainError(
+            "parasite egg/larva production lambda must be positive, got $lambda";
+            parameter = :lambda
+        )
+    )
     (isfinite(muf) && muf >= 0.0) ||
-        throw(TransmissionDomainError("adult parasite mortality mu must be nonnegative, got $mu";
-                                      parameter=:mu))
+        throw(
+        TransmissionDomainError(
+            "adult parasite mortality mu must be nonnegative, got $mu";
+            parameter = :mu
+        )
+    )
     (muf + bf + alf > 0.0) ||
-        throw(TransmissionDomainError("total parasite mortality mu + b + alpha must be positive";
-                                      parameter=:mu))
+        throw(
+        TransmissionDomainError(
+            "total parasite mortality mu + b + alpha must be positive";
+            parameter = :mu
+        )
+    )
     (isfinite(gamf) && gamf > 0.0) ||
-        throw(TransmissionDomainError("infective-stage mortality gamma must be positive, got $gamma";
-                                      parameter=:gamma))
+        throw(
+        TransmissionDomainError(
+            "infective-stage mortality gamma must be positive, got $gamma";
+            parameter = :gamma
+        )
+    )
     (isfinite(betf) && betf > 0.0) ||
-        throw(TransmissionDomainError("transmission rate beta must be positive, got $beta";
-                                      parameter=:beta))
+        throw(
+        TransmissionDomainError(
+            "transmission rate beta must be positive, got $beta";
+            parameter = :beta
+        )
+    )
     (isfinite(kf) && kf > 0.0) ||
-        throw(TransmissionDomainError("negative-binomial aggregation k must be positive, got $k";
-                                      parameter=:k))
+        throw(
+        TransmissionDomainError(
+            "negative-binomial aggregation k must be positive, got $k";
+            parameter = :k
+        )
+    )
     (Kf > 0.0 && !isnan(Kf)) ||
-        throw(TransmissionDomainError("carrying_capacity must be positive or Inf, got $carrying_capacity";
-                                      parameter=:carrying_capacity))
+        throw(
+        TransmissionDomainError(
+            "carrying_capacity must be positive or Inf, got $carrying_capacity";
+            parameter = :carrying_capacity
+        )
+    )
     (isfinite(h0f) && h0f > 0.0) ||
-        throw(TransmissionDomainError("initial host density H0 must be positive, got $H0";
-                                      parameter=:H0))
+        throw(
+        TransmissionDomainError(
+            "initial host density H0 must be positive, got $H0";
+            parameter = :H0
+        )
+    )
     (isfinite(m0f) && m0f >= 0.0) ||
-        throw(TransmissionDomainError("initial mean burden M0 must be nonnegative, got $M0";
-                                      parameter=:M0))
+        throw(
+        TransmissionDomainError(
+            "initial mean burden M0 must be nonnegative, got $M0";
+            parameter = :M0
+        )
+    )
 
     u0 = if include_larvae
         l0f = L0 === nothing ? (lamf * h0f * m0f / (gamf + betf * h0f)) : Float64(L0)
         (isfinite(l0f) && l0f >= 0.0) ||
-            throw(TransmissionDomainError("initial free-living larvae L0 must be nonnegative, got $l0f";
-                                          parameter=:L0))
+            throw(
+            TransmissionDomainError(
+                "initial free-living larvae L0 must be nonnegative, got $l0f";
+                parameter = :L0
+            )
+        )
         Float64[h0f, m0f, l0f]
     else
         Float64[h0f, m0f]
     end
-    return AndersonMayMacroparasiteModel(af, bf, alf, delf, lamf, muf, gamf, betf, kf, Kf,
-                                         include_larvae, u0)
+    return AndersonMayMacroparasiteModel(
+        af, bf, alf, delf, lamf, muf, gamf, betf, kf, Kf,
+        include_larvae, u0
+    )
 end
 
 """
@@ -133,8 +192,10 @@ R_0(H) = \\frac{\\lambda}{\\mu + b + \\alpha} \\cdot \\frac{\\beta H}{\\gamma + 
 
 Defaults to `H = carrying_capacity` when finite, else `H = model.initial_state[1]`.
 """
-function macroparasite_r0(model::AndersonMayMacroparasiteModel;
-                          H::Union{Nothing,Real}=nothing)
+function macroparasite_r0(
+        model::AndersonMayMacroparasiteModel;
+        H::Union{Nothing, Real} = nothing
+    )
     Hf = if H !== nothing
         Float64(H)
     elseif isfinite(model.carrying_capacity)
@@ -143,10 +204,14 @@ function macroparasite_r0(model::AndersonMayMacroparasiteModel;
         model.initial_state[1]
     end
     (isfinite(Hf) && Hf >= 0.0) ||
-        throw(TransmissionDomainError("host density H must be finite and nonnegative, got $Hf";
-                                      parameter=:H))
+        throw(
+        TransmissionDomainError(
+            "host density H must be finite and nonnegative, got $Hf";
+            parameter = :H
+        )
+    )
     return (model.lambda / (model.mu + model.b + model.alpha)) *
-           (model.beta * Hf / (model.gamma + model.beta * Hf))
+        (model.beta * Hf / (model.gamma + model.beta * Hf))
 end
 
 """
@@ -210,7 +275,7 @@ function macroparasite_thresholds(model::AndersonMayMacroparasiteModel)
                 qa = c1 / K
                 qb = model.lambda - c0 - c1 + c1 * H_half / K
                 qc = -(c0 + c1) * H_half
-                if qa > 1e-15
+                if qa > 1.0e-15
                     disc = max(0.0, qb * qb - 4.0 * qa * qc)
                     H_star = (-qb + sqrt(disc)) / (2.0 * qa)
                 else
@@ -228,9 +293,11 @@ function macroparasite_thresholds(model::AndersonMayMacroparasiteModel)
         end
     end
 
-    return (; r0, r0_max, H_half, H_threshold, clumping_factor=clump, can_persist,
-            can_regulate, regulation_margin=reg_margin, stability_margin=stab_margin,
-            equilibrium_exists=eq_exists, H_star, M_star, P_star, L_star)
+    return (;
+        r0, r0_max, H_half, H_threshold, clumping_factor = clump, can_persist,
+        can_regulate, regulation_margin = reg_margin, stability_margin = stab_margin,
+        equilibrium_exists = eq_exists, H_star, M_star, P_star, L_star,
+    )
 end
 
 """
@@ -244,11 +311,19 @@ function macroparasite_burden_distribution(mean_burden::Real, k::Real)
     m = Float64(mean_burden)
     kf = Float64(k)
     (isfinite(m) && m > 0.0) ||
-        throw(TransmissionDomainError("mean_burden must be positive, got $mean_burden";
-                                      parameter=:mean_burden))
+        throw(
+        TransmissionDomainError(
+            "mean_burden must be positive, got $mean_burden";
+            parameter = :mean_burden
+        )
+    )
     (isfinite(kf) && kf > 0.0) ||
-        throw(TransmissionDomainError("aggregation parameter k must be positive, got $k";
-                                      parameter=:k))
+        throw(
+        TransmissionDomainError(
+            "aggregation parameter k must be positive, got $k";
+            parameter = :k
+        )
+    )
     p_nb = kf / (kf + m)
     return NegativeBinomial(kf, p_nb)
 end
@@ -264,11 +339,19 @@ function macroparasite_prevalence(mean_burden::Real, k::Real)
     m = Float64(mean_burden)
     kf = Float64(k)
     (isfinite(m) && m >= 0.0) ||
-        throw(TransmissionDomainError("mean_burden must be nonnegative, got $mean_burden";
-                                      parameter=:mean_burden))
+        throw(
+        TransmissionDomainError(
+            "mean_burden must be nonnegative, got $mean_burden";
+            parameter = :mean_burden
+        )
+    )
     (isfinite(kf) && kf > 0.0) ||
-        throw(TransmissionDomainError("aggregation parameter k must be positive, got $k";
-                                      parameter=:k))
+        throw(
+        TransmissionDomainError(
+            "aggregation parameter k must be positive, got $k";
+            parameter = :k
+        )
+    )
     m == 0.0 && return 0.0
     return -expm1(-kf * log1p(m / kf))
 end
@@ -280,8 +363,10 @@ end
 Right-hand side `du/dt` of [`AndersonMayMacroparasiteModel`](@ref) in smooth `(H, M)` or
 `(H, M, L)` coordinates, compatible with `ForwardDiff` automatic differentiation.
 """
-function macroparasite_rhs(model::AndersonMayMacroparasiteModel, u::AbstractVector,
-                           t::Real=0.0)
+function macroparasite_rhs(
+        model::AndersonMayMacroparasiteModel, u::AbstractVector,
+        t::Real = 0.0
+    )
     _ = t
     expected = model.include_larvae ? 3 : 2
     length(u) == expected ||
@@ -295,7 +380,7 @@ function macroparasite_rhs(model::AndersonMayMacroparasiteModel, u::AbstractVect
     if model.include_larvae
         L = u[3]
         dM = model.beta * L - (model.mu + model.a + model.alpha - r * dd) * M -
-             quad_coeff * M * M
+            quad_coeff * M * M
         dL = model.lambda * H * M - (model.gamma + model.beta * H) * L
         return [dH, dM, dL]
     end
@@ -344,26 +429,34 @@ end
 
 Integrate [`AndersonMayMacroparasiteModel`](@ref) with the built-in fixed-step RK4 solver.
 """
-function simulate_macroparasite(model::AndersonMayMacroparasiteModel;
-                                tspan::Tuple{Real,Real}=(0.0, 50.0),
-                                dt::Real=0.01,
-                                u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                                clamp_nonnegative::Bool=false)
+function simulate_macroparasite(
+        model::AndersonMayMacroparasiteModel;
+        tspan::Tuple{Real, Real} = (0.0, 50.0),
+        dt::Real = 0.01,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        clamp_nonnegative::Bool = false
+    )
     init = u0 === nothing ? copy(model.initial_state) : Float64.(u0)
     length(init) == length(model.initial_state) ||
         throw(DimensionMismatch("u0 length $(length(init)) != state dimension $(length(model.initial_state))"))
-    times, states = _rk4_integrate(_MacroparasiteRHSWrap(model), init, tspan, dt;
-                                   clamp_nonnegative)
+    times, states = _rk4_integrate(
+        _MacroparasiteRHSWrap(model), init, tspan, dt;
+        clamp_nonnegative
+    )
     H = copy(states[:, 1])
     M = copy(states[:, 2])
     P = H .* M
     L = if model.include_larvae
         copy(states[:, 3])
     else
-        Float64[(model.lambda * P[i]) / (model.gamma + model.beta * max(H[i], 0.0))
-                for i in eachindex(times)]
+        Float64[
+            (model.lambda * P[i]) / (model.gamma + model.beta * max(H[i], 0.0))
+                for i in eachindex(times)
+        ]
     end
-    prev = Float64[macroparasite_prevalence(max(M[i], 0.0), model.k)
-                   for i in eachindex(times)]
+    prev = Float64[
+        macroparasite_prevalence(max(M[i], 0.0), model.k)
+            for i in eachindex(times)
+    ]
     return MacroparasiteSimulation(times, H, M, P, L, prev, states, model)
 end

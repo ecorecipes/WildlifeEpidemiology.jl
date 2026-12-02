@@ -2,7 +2,7 @@ module WildlifeEpidemiologyEcologicalMonitoringExt
 
 using EcologicalMonitoring: EcologicalMonitoring, ObservationChannel
 using WildlifeEpidemiology: WildlifeEpidemiology, TransmissionDomainError,
-                            sentinel_detection_probabilities
+    sentinel_detection_probabilities
 
 function _extract_prevalence_pairs(prevalences, state_names)
     if prevalences isa NamedTuple
@@ -31,7 +31,7 @@ function _is_exact_prob(x)
     return x isa Integer || x isa Rational
 end
 
-function _exact_binomial_pmf(n::Int, p::Rational{T}) where {T<:Integer}
+function _exact_binomial_pmf(n::Int, p::Rational{T}) where {T <: Integer}
     R = Rational{T}
     q = one(R) - p
     out = Vector{R}(undef, n + 1)
@@ -42,14 +42,16 @@ function _exact_binomial_pmf(n::Int, p::Rational{T}) where {T<:Integer}
     return out
 end
 
-function _sentinel_surveillance_channel(prevalences;
-                                        n_sampled::Integer,
-                                        sensitivity::Real=1.0,
-                                        specificity::Real=1.0,
-                                        state_names::Union{Nothing,AbstractVector}=nothing,
-                                        obs_mode::Symbol=:any_positive,
-                                        state_name::Symbol=:outbreak_state,
-                                        obs_name::Symbol=:surveillance_result)
+function _sentinel_surveillance_channel(
+        prevalences;
+        n_sampled::Integer,
+        sensitivity::Real = 1.0,
+        specificity::Real = 1.0,
+        state_names::Union{Nothing, AbstractVector} = nothing,
+        obs_mode::Symbol = :any_positive,
+        state_name::Symbol = :outbreak_state,
+        obs_name::Symbol = :surveillance_result
+    )
     obs_mode in (:any_positive, :counts) ||
         throw(ArgumentError("obs_mode must be :any_positive or :counts, got :$obs_mode"))
     n = Int(n_sampled)
@@ -57,27 +59,43 @@ function _sentinel_surveillance_channel(prevalences;
 
     st_names, prev_vals = _extract_prevalence_pairs(prevalences, state_names)
     isempty(st_names) &&
-        throw(TransmissionDomainError("prevalences must be non-empty";
-                                      parameter=:prevalences))
+        throw(
+        TransmissionDomainError(
+            "prevalences must be non-empty";
+            parameter = :prevalences
+        )
+    )
     for p in prev_vals
         (isfinite(float(p)) && 0 <= p <= 1) ||
-            throw(TransmissionDomainError("prevalences must lie in [0, 1], got $p";
-                                          parameter=:prevalences))
+            throw(
+            TransmissionDomainError(
+                "prevalences must lie in [0, 1], got $p";
+                parameter = :prevalences
+            )
+        )
     end
     (isfinite(float(sensitivity)) && 0 <= sensitivity <= 1) ||
-        throw(TransmissionDomainError("sensitivity must lie in [0, 1], got $sensitivity";
-                                      parameter=:sensitivity))
+        throw(
+        TransmissionDomainError(
+            "sensitivity must lie in [0, 1], got $sensitivity";
+            parameter = :sensitivity
+        )
+    )
     (isfinite(float(specificity)) && 0 <= specificity <= 1) ||
-        throw(TransmissionDomainError("specificity must lie in [0, 1], got $specificity";
-                                      parameter=:specificity))
+        throw(
+        TransmissionDomainError(
+            "specificity must lie in [0, 1], got $specificity";
+            parameter = :specificity
+        )
+    )
 
     obs_names = obs_mode === :any_positive ? Symbol[:none_detected, :detected] :
-                Symbol[Symbol("pos_", k) for k in 0:n]
+        Symbol[Symbol("pos_", k) for k in 0:n]
     nS = length(st_names)
     nO = length(obs_names)
 
     all_exact = _is_exact_prob(sensitivity) && _is_exact_prob(specificity) &&
-                all(_is_exact_prob, prev_vals)
+        all(_is_exact_prob, prev_vals)
 
     if all_exact
         I_type = n > 8 ? BigInt : Int
@@ -104,9 +122,11 @@ function _sentinel_surveillance_channel(prevalences;
 
     L = Matrix{Float64}(undef, nO, nS)
     for j in 1:nS
-        det = sentinel_detection_probabilities(Float64(prev_vals[j]), n;
-                                               sensitivity=Float64(sensitivity),
-                                               specificity=Float64(specificity))
+        det = sentinel_detection_probabilities(
+            Float64(prev_vals[j]), n;
+            sensitivity = Float64(sensitivity),
+            specificity = Float64(specificity)
+        )
         if obs_mode === :any_positive
             L[1, j] = det.prob_zero_positive
             L[2, j] = det.prob_any_positive

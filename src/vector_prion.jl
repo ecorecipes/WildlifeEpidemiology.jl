@@ -43,30 +43,43 @@ struct RossMacdonaldModel
 end
 
 function RossMacdonaldModel(;
-                            a::Real,
-                            b,
-                            c,
-                            r,
-                            mu_v::Real,
-                            nu_v::Real=Inf,
-                            M::Union{Nothing,Real}=nothing,
-                            H=nothing,
-                            m_ratio::Union{Nothing,Real}=nothing,
-                            blood_meal_preference=nothing,
-                            host_names::Union{Nothing,AbstractVector}=nothing,
-                            x0=nothing,
-                            z0::Real=0.01,
-                            e_v0::Real=0.0)
+        a::Real,
+        b,
+        c,
+        r,
+        mu_v::Real,
+        nu_v::Real = Inf,
+        M::Union{Nothing, Real} = nothing,
+        H = nothing,
+        m_ratio::Union{Nothing, Real} = nothing,
+        blood_meal_preference = nothing,
+        host_names::Union{Nothing, AbstractVector} = nothing,
+        x0 = nothing,
+        z0::Real = 0.01,
+        e_v0::Real = 0.0
+    )
     af, muf, nuf = Float64(a), Float64(mu_v), Float64(nu_v)
     (isfinite(af) && af > 0.0) ||
-        throw(TransmissionDomainError("biting rate a must be finite and positive, got $a";
-                                      parameter=:a))
+        throw(
+        TransmissionDomainError(
+            "biting rate a must be finite and positive, got $a";
+            parameter = :a
+        )
+    )
     (isfinite(muf) && muf > 0.0) ||
-        throw(TransmissionDomainError("vector mortality mu_v must be finite and positive, got $mu_v";
-                                      parameter=:mu_v))
+        throw(
+        TransmissionDomainError(
+            "vector mortality mu_v must be finite and positive, got $mu_v";
+            parameter = :mu_v
+        )
+    )
     (!isnan(nuf) && nuf > 0.0) ||
-        throw(TransmissionDomainError("extrinsic incubation rate nu_v must be positive or Inf, got $nu_v";
-                                      parameter=:nu_v))
+        throw(
+        TransmissionDomainError(
+            "extrinsic incubation rate nu_v must be positive or Inf, got $nu_v";
+            parameter = :nu_v
+        )
+    )
 
     # Infer number of host species m
     m = if host_names !== nothing
@@ -84,8 +97,12 @@ function RossMacdonaldModel(;
     else
         1
     end
-    m >= 1 || throw(TransmissionDomainError("must have at least 1 host species";
-                                            parameter=:host_names))
+    m >= 1 || throw(
+        TransmissionDomainError(
+            "must have at least 1 host species";
+            parameter = :host_names
+        )
+    )
 
     nms = if host_names === nothing
         m == 1 ? Symbol[:host] : Symbol[Symbol("host_", i) for i in 1:m]
@@ -95,18 +112,26 @@ function RossMacdonaldModel(;
         Symbol[Symbol(x) for x in host_names]
     end
 
-    bv = _as_species_vec(b, m, 0.5, :b; positive=true)
-    cv = _as_species_vec(c, m, 0.5, :c; nonnegative=true)
-    rv = _as_species_vec(r, m, 0.1, :r; positive=true)
+    bv = _as_species_vec(b, m, 0.5, :b; positive = true)
+    cv = _as_species_vec(c, m, 0.5, :c; nonnegative = true)
+    rv = _as_species_vec(r, m, 0.1, :r; positive = true)
     all(<=(1.0), bv) ||
-        throw(TransmissionDomainError("transmission probabilities b must lie in (0, 1]";
-                                      parameter=:b))
+        throw(
+        TransmissionDomainError(
+            "transmission probabilities b must lie in (0, 1]";
+            parameter = :b
+        )
+    )
     all(<=(1.0), cv) ||
-        throw(TransmissionDomainError("transmission probabilities c must lie in [0, 1]";
-                                      parameter=:c))
+        throw(
+        TransmissionDomainError(
+            "transmission probabilities c must lie in [0, 1]";
+            parameter = :c
+        )
+    )
 
     Hv = if H !== nothing
-        _as_species_vec(H, m, 1.0, :H; positive=true)
+        _as_species_vec(H, m, 1.0, :H; positive = true)
     else
         ones(Float64, m)
     end
@@ -118,34 +143,56 @@ function RossMacdonaldModel(;
         Float64(sum(Hv))
     end
     (isfinite(Mf) && Mf > 0.0) ||
-        throw(TransmissionDomainError("vector density M must be finite and positive, got $Mf";
-                                      parameter=:M))
+        throw(
+        TransmissionDomainError(
+            "vector density M must be finite and positive, got $Mf";
+            parameter = :M
+        )
+    )
 
     fv = if blood_meal_preference === nothing
         Hv ./ sum(Hv)
     else
-        raw = _as_species_vec(blood_meal_preference, m, 1.0 / m, :blood_meal_preference;
-                              nonnegative=true)
+        raw = _as_species_vec(
+            blood_meal_preference, m, 1.0 / m, :blood_meal_preference;
+            nonnegative = true
+        )
         sf = sum(raw)
         sf > 0.0 ||
-            throw(TransmissionDomainError("blood_meal_preference must sum to a positive value";
-                                          parameter=:blood_meal_preference))
+            throw(
+            TransmissionDomainError(
+                "blood_meal_preference must sum to a positive value";
+                parameter = :blood_meal_preference
+            )
+        )
         raw ./ sf
     end
 
     x0v = x0 === nothing ? fill(0.01, m) :
-          _as_species_vec(x0, m, 0.01, :x0; nonnegative=true)
+        _as_species_vec(x0, m, 0.01, :x0; nonnegative = true)
     all(<=(1.0), x0v) ||
-        throw(TransmissionDomainError("initial host prevalence x0 must lie in [0, 1]";
-                                      parameter=:x0))
+        throw(
+        TransmissionDomainError(
+            "initial host prevalence x0 must lie in [0, 1]";
+            parameter = :x0
+        )
+    )
     z0f = Float64(z0)
     ev0f = Float64(e_v0)
     (isfinite(z0f) && 0.0 <= z0f <= 1.0) ||
-        throw(TransmissionDomainError("initial infectious vector prevalence z0 must lie in [0, 1]";
-                                      parameter=:z0))
-    (isfinite(ev0f) && 0.0 <= ev0f <= 1.0 && ev0f + z0f <= 1.0 + 1e-12) ||
-        throw(TransmissionDomainError("e_v0 and z0 must be nonnegative with e_v0 + z0 <= 1";
-                                      parameter=:e_v0))
+        throw(
+        TransmissionDomainError(
+            "initial infectious vector prevalence z0 must lie in [0, 1]";
+            parameter = :z0
+        )
+    )
+    (isfinite(ev0f) && 0.0 <= ev0f <= 1.0 && ev0f + z0f <= 1.0 + 1.0e-12) ||
+        throw(
+        TransmissionDomainError(
+            "e_v0 and z0 must be nonnegative with e_v0 + z0 <= 1";
+            parameter = :e_v0
+        )
+    )
 
     u0 = isfinite(nuf) ? vcat(x0v, Float64[ev0f, z0f]) : vcat(x0v, Float64[z0f])
     return RossMacdonaldModel(nms, af, fv, bv, cv, rv, muf, nuf, Mf, Hv, u0)
@@ -160,16 +207,18 @@ Construct a [`RossMacdonaldModel`](@ref) evaluated at temperature `T` (°C) by p
 thermal performance curves ([`AbstractTPC`](@ref), callables, or constants) into `a(T)`,
 `b(T)`, `c(T)`, `mu_v(T)`, and `nu_v(T)`.
 """
-function ross_macdonald_at_temperature(T::Real;
-                                       a_tpc,
-                                       b_tpc,
-                                       c_tpc,
-                                       mu_v_tpc,
-                                       nu_v_tpc=Inf,
-                                       r=0.14,
-                                       M=10.0,
-                                       H=1.0,
-                                       kwargs...)
+function ross_macdonald_at_temperature(
+        T::Real;
+        a_tpc,
+        b_tpc,
+        c_tpc,
+        mu_v_tpc,
+        nu_v_tpc = Inf,
+        r = 0.14,
+        M = 10.0,
+        H = 1.0,
+        kwargs...
+    )
     Tf = Float64(T)
     a_val = _eval_trait(a_tpc, Tf)
     b_val = _eval_trait(b_tpc, Tf)
@@ -177,8 +226,10 @@ function ross_macdonald_at_temperature(T::Real;
     mu_val = _eval_trait(mu_v_tpc, Tf)
     nu_val = nu_v_tpc === Inf ? Inf : _eval_trait(nu_v_tpc, Tf)
     M_val = _eval_trait(M, Tf)
-    return RossMacdonaldModel(; a=a_val, b=b_val, c=c_val, r, mu_v=mu_val, nu_v=nu_val,
-                              M=M_val, H, kwargs...)
+    return RossMacdonaldModel(;
+        a = a_val, b = b_val, c = c_val, r, mu_v = mu_val, nu_v = nu_val,
+        M = M_val, H, kwargs...
+    )
 end
 
 """
@@ -195,7 +246,7 @@ matching Mordecai et al. 2013/2017) and `p_EIP = nu_v / (nu_v + mu_v)` for
 `eip_mode = :exponential` (matching the 1-stage exponential EIP ODE). When `nu_v == Inf`,
 `p_EIP = 1`.
 """
-function vectorial_capacity(model::RossMacdonaldModel; eip_mode::Symbol=:fixed)
+function vectorial_capacity(model::RossMacdonaldModel; eip_mode::Symbol = :fixed)
     eip_mode in (:fixed, :exponential) ||
         throw(ArgumentError("eip_mode must be :fixed or :exponential, got :$eip_mode"))
     p_eip = if isinf(model.nu_v)
@@ -221,7 +272,7 @@ R_{0,\\text{cycle}} = \\sum_{i=1}^m \\frac{M}{H_i} \\frac{a^2 f_i^2 b_i c_i \\, 
 R_{0,\\text{NGM}} = \\sqrt{R_{0,\\text{cycle}}}.
 ```
 """
-function ross_macdonald_r0(model::RossMacdonaldModel; eip_mode::Symbol=:fixed)
+function ross_macdonald_r0(model::RossMacdonaldModel; eip_mode::Symbol = :fixed)
     eip_mode in (:fixed, :exponential) ||
         throw(ArgumentError("eip_mode must be :fixed or :exponential, got :$eip_mode"))
     p_eip = if isinf(model.nu_v)
@@ -237,12 +288,14 @@ function ross_macdonald_r0(model::RossMacdonaldModel; eip_mode::Symbol=:fixed)
         mi = model.M / model.H[i]
         fi = model.blood_meal_preference[i]
         contribs[i] = mi * (model.a^2 * fi^2 * model.b[i] * model.c[i] * p_eip) /
-                      (model.r[i] * model.mu_v)
+            (model.r[i] * model.mu_v)
     end
     r0_cycle = sum(contribs)
-    return (; r0_ngm=sqrt(r0_cycle), r0_cycle,
-            vectorial_capacity=vectorial_capacity(model; eip_mode),
-            eip_survival=p_eip, host_contributions=contribs)
+    return (;
+        r0_ngm = sqrt(r0_cycle), r0_cycle,
+        vectorial_capacity = vectorial_capacity(model; eip_mode),
+        eip_survival = p_eip, host_contributions = contribs,
+    )
 end
 
 """
@@ -265,7 +318,7 @@ function ross_macdonald_ngm(model::RossMacdonaldModel)
         idx_z = m + 2
         for i in 1:m
             F[i, idx_z] = (model.M / model.H[i]) * model.a *
-                          model.blood_meal_preference[i] * model.b[i]
+                model.blood_meal_preference[i] * model.b[i]
             F[idx_e, i] = model.a * model.blood_meal_preference[i] * model.c[i]
             V[i, i] = model.r[i]
         end
@@ -277,13 +330,13 @@ function ross_macdonald_ngm(model::RossMacdonaldModel)
         idx_z = m + 1
         for i in 1:m
             F[i, idx_z] = (model.M / model.H[i]) * model.a *
-                          model.blood_meal_preference[i] * model.b[i]
+                model.blood_meal_preference[i] * model.b[i]
             F[idx_z, i] = model.a * model.blood_meal_preference[i] * model.c[i]
             V[i, i] = model.r[i]
         end
         V[idx_z, idx_z] = model.mu_v
     end
-    return next_generation_matrix(F, V; names=nms)
+    return next_generation_matrix(F, V; names = nms)
 end
 
 """
@@ -291,7 +344,7 @@ end
 
 Right-hand side `du/dt` of [`RossMacdonaldModel`](@ref), compatible with `ForwardDiff`.
 """
-function ross_macdonald_rhs(model::RossMacdonaldModel, u::AbstractVector, t::Real=0.0)
+function ross_macdonald_rhs(model::RossMacdonaldModel, u::AbstractVector, t::Real = 0.0)
     _ = t
     m = length(model.host_names)
     has_eip = isfinite(model.nu_v)
@@ -335,7 +388,7 @@ Fields:
 struct RossMacdonaldSimulation
     times::Vector{Float64}
     host_prevalence::Matrix{Float64}
-    vector_exposed::Union{Nothing,Vector{Float64}}
+    vector_exposed::Union{Nothing, Vector{Float64}}
     vector_infectious::Vector{Float64}
     states::Matrix{Float64}
     model::RossMacdonaldModel
@@ -353,16 +406,20 @@ end
 
 Integrate [`RossMacdonaldModel`](@ref) with the built-in fixed-step RK4 integrator.
 """
-function simulate_ross_macdonald(model::RossMacdonaldModel;
-                                 tspan::Tuple{Real,Real}=(0.0, 200.0),
-                                 dt::Real=0.05,
-                                 u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                                 clamp_nonnegative::Bool=false)
+function simulate_ross_macdonald(
+        model::RossMacdonaldModel;
+        tspan::Tuple{Real, Real} = (0.0, 200.0),
+        dt::Real = 0.05,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        clamp_nonnegative::Bool = false
+    )
     init = u0 === nothing ? copy(model.initial_state) : Float64.(u0)
     length(init) == length(model.initial_state) ||
         throw(DimensionMismatch("u0 length $(length(init)) != state dimension $(length(model.initial_state))"))
-    times, states = _rk4_integrate(_RossMacdonaldRHSWrap(model), init, tspan, dt;
-                                   clamp_nonnegative)
+    times, states = _rk4_integrate(
+        _RossMacdonaldRHSWrap(model), init, tspan, dt;
+        clamp_nonnegative
+    )
     m = length(model.host_names)
     has_eip = isfinite(model.nu_v)
     host_prev = states[:, 1:m]
@@ -431,27 +488,28 @@ struct CWDPrionModel
 end
 
 function CWDPrionModel(;
-                       a::Real=0.45,
-                       K::Real=1000.0,
-                       mu::Real=0.15,
-                       alpha::Real=0.55,
-                       beta_direct::Real=0.0005,
-                       gamma_env::Real=0.0008,
-                       transmission_mode::Symbol=:density,
-                       epsilon_live::Real=0.35,
-                       epsilon_carcass::Real=1.5,
-                       tau_E::Real=0.15,
-                       env_half_saturation::Real=0.0,
-                       harvest_susceptible::Real=0.0,
-                       harvest_infected::Real=0.0,
-                       vaccination_rate::Real=0.0,
-                       carcass_removal::Real=0.0,
-                       recruitment_mode::Symbol=:logistic,
-                       recruitment::Union{Nothing,Real}=nothing,
-                       S0::Union{Nothing,Real}=nothing,
-                       I0::Real=5.0,
-                       V0::Real=0.0,
-                       E0::Real=0.0)
+        a::Real = 0.45,
+        K::Real = 1000.0,
+        mu::Real = 0.15,
+        alpha::Real = 0.55,
+        beta_direct::Real = 0.0005,
+        gamma_env::Real = 0.0008,
+        transmission_mode::Symbol = :density,
+        epsilon_live::Real = 0.35,
+        epsilon_carcass::Real = 1.5,
+        tau_E::Real = 0.15,
+        env_half_saturation::Real = 0.0,
+        harvest_susceptible::Real = 0.0,
+        harvest_infected::Real = 0.0,
+        vaccination_rate::Real = 0.0,
+        carcass_removal::Real = 0.0,
+        recruitment_mode::Symbol = :logistic,
+        recruitment::Union{Nothing, Real} = nothing,
+        S0::Union{Nothing, Real} = nothing,
+        I0::Real = 5.0,
+        V0::Real = 0.0,
+        E0::Real = 0.0
+    )
     transmission_mode in (:density, :frequency) ||
         throw(ArgumentError("transmission_mode must be :density or :frequency, got :$transmission_mode"))
     recruitment_mode in (:logistic, :constant) ||
@@ -460,43 +518,87 @@ function CWDPrionModel(;
     af, Kf, muf, alf = Float64(a), Float64(K), Float64(mu), Float64(alpha)
     bdf, gef = Float64(beta_direct), Float64(gamma_env)
     elf, ecf, tauf, kapf = Float64(epsilon_live), Float64(epsilon_carcass), Float64(tau_E),
-                           Float64(env_half_saturation)
+        Float64(env_half_saturation)
     hsf, hif, nuf, phif = Float64(harvest_susceptible), Float64(harvest_infected),
-                          Float64(vaccination_rate), Float64(carcass_removal)
+        Float64(vaccination_rate), Float64(carcass_removal)
 
     (isfinite(af) && af > 0.0) ||
-        throw(TransmissionDomainError("birth rate a must be positive, got $a";
-                                      parameter=:a))
+        throw(
+        TransmissionDomainError(
+            "birth rate a must be positive, got $a";
+            parameter = :a
+        )
+    )
     (isfinite(Kf) && Kf > 0.0) ||
-        throw(TransmissionDomainError("carrying capacity K must be positive, got $K";
-                                      parameter=:K))
+        throw(
+        TransmissionDomainError(
+            "carrying capacity K must be positive, got $K";
+            parameter = :K
+        )
+    )
     (isfinite(muf) && muf > 0.0) ||
-        throw(TransmissionDomainError("natural mortality mu must be positive, got $mu";
-                                      parameter=:mu))
+        throw(
+        TransmissionDomainError(
+            "natural mortality mu must be positive, got $mu";
+            parameter = :mu
+        )
+    )
     (isfinite(alf) && alf >= 0.0) ||
-        throw(TransmissionDomainError("disease mortality alpha must be nonnegative, got $alpha";
-                                      parameter=:alpha))
+        throw(
+        TransmissionDomainError(
+            "disease mortality alpha must be nonnegative, got $alpha";
+            parameter = :alpha
+        )
+    )
     (isfinite(bdf) && bdf >= 0.0 && isfinite(gef) && gef >= 0.0) ||
-        throw(TransmissionDomainError("beta_direct and gamma_env must be nonnegative";
-                                      parameter=:beta_direct))
+        throw(
+        TransmissionDomainError(
+            "beta_direct and gamma_env must be nonnegative";
+            parameter = :beta_direct
+        )
+    )
     (isfinite(elf) && elf >= 0.0 && isfinite(ecf) && ecf >= 0.0) ||
-        throw(TransmissionDomainError("epsilon_live and epsilon_carcass must be nonnegative";
-                                      parameter=:epsilon_live))
+        throw(
+        TransmissionDomainError(
+            "epsilon_live and epsilon_carcass must be nonnegative";
+            parameter = :epsilon_live
+        )
+    )
     (isfinite(tauf) && tauf > 0.0) ||
-        throw(TransmissionDomainError("prion decay rate tau_E must be positive, got $tau_E";
-                                      parameter=:tau_E))
+        throw(
+        TransmissionDomainError(
+            "prion decay rate tau_E must be positive, got $tau_E";
+            parameter = :tau_E
+        )
+    )
     (isfinite(kapf) && kapf >= 0.0) ||
-        throw(TransmissionDomainError("env_half_saturation must be nonnegative, got $env_half_saturation";
-                                      parameter=:env_half_saturation))
+        throw(
+        TransmissionDomainError(
+            "env_half_saturation must be nonnegative, got $env_half_saturation";
+            parameter = :env_half_saturation
+        )
+    )
     (isfinite(hsf) && hsf >= 0.0 && isfinite(hif) && hif >= 0.0) ||
-        throw(TransmissionDomainError("harvest rates must be nonnegative";
-                                      parameter=:harvest_susceptible))
+        throw(
+        TransmissionDomainError(
+            "harvest rates must be nonnegative";
+            parameter = :harvest_susceptible
+        )
+    )
     (isfinite(nuf) && nuf >= 0.0) ||
-        throw(TransmissionDomainError("vaccination_rate must be nonnegative, got $vaccination_rate";
-                                      parameter=:vaccination_rate))
+        throw(
+        TransmissionDomainError(
+            "vaccination_rate must be nonnegative, got $vaccination_rate";
+            parameter = :vaccination_rate
+        )
+    )
     (isfinite(phif) && 0.0 <= phif <= 1.0) ||
-        throw(TransmissionDomainError("carcass_removal must lie in [0, 1], got $carcass_removal";
-                                      parameter=:carcass_removal))
+        throw(
+        TransmissionDomainError(
+            "carcass_removal must lie in [0, 1], got $carcass_removal";
+            parameter = :carcass_removal
+        )
+    )
 
     rec_f = if recruitment !== nothing
         Float64(recruitment)
@@ -504,29 +606,45 @@ function CWDPrionModel(;
         muf * Kf * max(0.0, 1.0 - muf / af)
     end
     (isfinite(rec_f) && rec_f >= 0.0) ||
-        throw(TransmissionDomainError("recruitment must be finite and nonnegative, got $rec_f";
-                                      parameter=:recruitment))
+        throw(
+        TransmissionDomainError(
+            "recruitment must be finite and nonnegative, got $rec_f";
+            parameter = :recruitment
+        )
+    )
 
     i0f, v0f, e0f = Float64(I0), Float64(V0), Float64(E0)
-    (isfinite(i0f) && i0f >= 0.0 && isfinite(v0f) && v0f >= 0.0 && isfinite(e0f) &&
-     e0f >= 0.0) ||
-        throw(TransmissionDomainError("I0, V0, E0 must be finite and nonnegative";
-                                      parameter=:I0))
+    (
+        isfinite(i0f) && i0f >= 0.0 && isfinite(v0f) && v0f >= 0.0 && isfinite(e0f) &&
+            e0f >= 0.0
+    ) ||
+        throw(
+        TransmissionDomainError(
+            "I0, V0, E0 must be finite and nonnegative";
+            parameter = :I0
+        )
+    )
 
     s0f = if S0 !== nothing
         Float64(S0)
     else
         n_eq = recruitment_mode === :logistic ? (Kf * max(0.0, 1.0 - muf / af)) :
-               (rec_f / muf)
+            (rec_f / muf)
         max(0.0, n_eq - i0f - v0f)
     end
     (isfinite(s0f) && s0f >= 0.0) ||
-        throw(TransmissionDomainError("S0 must be finite and nonnegative, got $s0f";
-                                      parameter=:S0))
+        throw(
+        TransmissionDomainError(
+            "S0 must be finite and nonnegative, got $s0f";
+            parameter = :S0
+        )
+    )
 
-    return CWDPrionModel(af, Kf, muf, alf, bdf, gef, transmission_mode, elf, ecf, tauf,
-                         kapf, hsf, hif, nuf, phif, recruitment_mode, rec_f,
-                         Float64[s0f, i0f, v0f, e0f])
+    return CWDPrionModel(
+        af, Kf, muf, alf, bdf, gef, transmission_mode, elf, ecf, tauf,
+        kapf, hsf, hif, nuf, phif, recruitment_mode, rec_f,
+        Float64[s0f, i0f, v0f, e0f]
+    )
 end
 
 """
@@ -561,7 +679,7 @@ R_{0,\\text{direct}} = \\frac{\\beta_{\\text{eff}} S^*}{\\mu + \\alpha + h_I},
 R_{0,\\text{env}} = \\frac{\\gamma_e \\bigl(\\epsilon_{\\text{live}} + (1 - \\phi_{\\text{carcass}}) \\epsilon_{\\text{carcass}} (\\mu + \\alpha)\\bigr) S^*}{(\\mu + \\alpha + h_I) \\tau_E}.
 ```
 """
-function cwd_ngm(model::CWDPrionModel; dfe::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function cwd_ngm(model::CWDPrionModel; dfe::Union{Nothing, AbstractVector{<:Real}} = nothing)
     u_dfe = dfe === nothing ? cwd_dfe(model) : Float64.(dfe)
     S_star = u_dfe[1]
     N_star = u_dfe[1] + u_dfe[2] + u_dfe[3]
@@ -571,14 +689,18 @@ function cwd_ngm(model::CWDPrionModel; dfe::Union{Nothing,AbstractVector{<:Real}
         model.beta_direct
     end
     eps_eff = model.epsilon_live +
-              (1.0 - model.carcass_removal) * model.epsilon_carcass *
-              (model.mu + model.alpha)
+        (1.0 - model.carcass_removal) * model.epsilon_carcass *
+        (model.mu + model.alpha)
     inf_exit = model.mu + model.alpha + model.harvest_infected
-    F = Float64[beta_eff * S_star model.gamma_env * S_star;
-                0.0 0.0]
-    V = Float64[inf_exit 0.0;
-                -eps_eff model.tau_E]
-    return next_generation_matrix(F, V; names=[:I, :E])
+    F = Float64[
+        beta_eff * S_star model.gamma_env * S_star;
+        0.0 0.0
+    ]
+    V = Float64[
+        inf_exit 0.0;
+        -eps_eff model.tau_E
+    ]
+    return next_generation_matrix(F, V; names = [:I, :E])
 end
 
 """
@@ -587,7 +709,7 @@ end
 Right-hand side `du/dt` of [`CWDPrionModel`](@ref) for state `[S, I, V, E]`, compatible
 with `ForwardDiff` automatic differentiation.
 """
-function cwd_rhs(model::CWDPrionModel, u::AbstractVector, t::Real=0.0)
+function cwd_rhs(model::CWDPrionModel, u::AbstractVector, t::Real = 0.0)
     _ = t
     length(u) == 4 ||
         throw(DimensionMismatch("CWDPrionModel state must have length 4 ([S, I, V, E]), got $(length(u))"))
@@ -604,14 +726,14 @@ function cwd_rhs(model::CWDPrionModel, u::AbstractVector, t::Real=0.0)
         model.beta_direct * I_c
     end
     foi_env = model.env_half_saturation > 0.0 ?
-              (model.gamma_env * E / (one(E) + model.env_half_saturation * E)) :
-              (model.gamma_env * E)
+        (model.gamma_env * E / (one(E) + model.env_half_saturation * E)) :
+        (model.gamma_env * E)
     foi = foi_dir + foi_env
     mort_S = model.mu + model.harvest_susceptible
     inf_exit = model.mu + model.alpha + model.harvest_infected
     eps_eff = model.epsilon_live +
-              (1.0 - model.carcass_removal) * model.epsilon_carcass *
-              (model.mu + model.alpha)
+        (1.0 - model.carcass_removal) * model.epsilon_carcass *
+        (model.mu + model.alpha)
 
     dS = births - foi * S - (mort_S + model.vaccination_rate) * S
     dI = foi * S - inf_exit * I_c
@@ -659,11 +781,13 @@ end
 
 Integrate [`CWDPrionModel`](@ref) using the built-in fixed-step RK4 integrator.
 """
-function simulate_cwd(model::CWDPrionModel;
-                      tspan::Tuple{Real,Real}=(0.0, 50.0),
-                      dt::Real=0.02,
-                      u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                      clamp_nonnegative::Bool=false)
+function simulate_cwd(
+        model::CWDPrionModel;
+        tspan::Tuple{Real, Real} = (0.0, 50.0),
+        dt::Real = 0.02,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        clamp_nonnegative::Bool = false
+    )
     init = u0 === nothing ? copy(model.initial_state) : Float64.(u0)
     length(init) == 4 ||
         throw(DimensionMismatch("u0 length $(length(init)) != 4"))

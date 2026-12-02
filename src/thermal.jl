@@ -35,25 +35,41 @@ struct BriereTPC <: AbstractTPC
     Tmin::Float64
     Tmax::Float64
     m::Float64
-    function BriereTPC(c::Real, Tmin::Real, Tmax::Real; m::Real=2.0)
+    function BriereTPC(c::Real, Tmin::Real, Tmax::Real; m::Real = 2.0)
         cf, tmin, tmax, mf = Float64(c), Float64(Tmin), Float64(Tmax), Float64(m)
         (isfinite(cf) && cf > 0.0) ||
-            throw(ThermalDomainError("scale c must be finite and positive, got $c";
-                                     parameter=:c))
+            throw(
+            ThermalDomainError(
+                "scale c must be finite and positive, got $c";
+                parameter = :c
+            )
+        )
         (isfinite(tmin) && isfinite(tmax) && tmax > tmin) ||
-            throw(ThermalDomainError("require finite Tmax > Tmin, got Tmin=$Tmin, Tmax=$Tmax";
-                                     parameter=:Tmax))
+            throw(
+            ThermalDomainError(
+                "require finite Tmax > Tmin, got Tmin=$Tmin, Tmax=$Tmax";
+                parameter = :Tmax
+            )
+        )
         tmax > 0.0 ||
-            throw(ThermalDomainError("BriereTPC requires Tmax > 0 °C, got $Tmax";
-                                     parameter=:Tmax))
+            throw(
+            ThermalDomainError(
+                "BriereTPC requires Tmax > 0 °C, got $Tmax";
+                parameter = :Tmax
+            )
+        )
         (isfinite(mf) && mf > 0.0) ||
-            throw(ThermalDomainError("exponent parameter m must be finite and positive, got $m";
-                                     parameter=:m))
+            throw(
+            ThermalDomainError(
+                "exponent parameter m must be finite and positive, got $m";
+                parameter = :m
+            )
+        )
         return new(cf, tmin, tmax, mf)
     end
 end
 
-BriereTPC(; c::Real, Tmin::Real, Tmax::Real, m::Real=2.0) = BriereTPC(c, Tmin, Tmax; m)
+BriereTPC(; c::Real, Tmin::Real, Tmax::Real, m::Real = 2.0) = BriereTPC(c, Tmin, Tmax; m)
 
 """
     QuadraticTPC(c, Tmin, Tmax)
@@ -75,11 +91,19 @@ struct QuadraticTPC <: AbstractTPC
     function QuadraticTPC(c::Real, Tmin::Real, Tmax::Real)
         cf, tmin, tmax = Float64(c), Float64(Tmin), Float64(Tmax)
         (isfinite(cf) && cf > 0.0) ||
-            throw(ThermalDomainError("scale c must be finite and positive, got $c";
-                                     parameter=:c))
+            throw(
+            ThermalDomainError(
+                "scale c must be finite and positive, got $c";
+                parameter = :c
+            )
+        )
         (isfinite(tmin) && isfinite(tmax) && tmax > tmin) ||
-            throw(ThermalDomainError("require finite Tmax > Tmin, got Tmin=$Tmin, Tmax=$Tmax";
-                                     parameter=:Tmax))
+            throw(
+            ThermalDomainError(
+                "require finite Tmax > Tmin, got Tmin=$Tmin, Tmax=$Tmax";
+                parameter = :Tmax
+            )
+        )
         return new(cf, tmin, tmax)
     end
 end
@@ -102,13 +126,21 @@ struct GaussianTPC <: AbstractTPC
     function GaussianTPC(rmax::Real, Topt::Real, width::Real)
         rf, topt, wf = Float64(rmax), Float64(Topt), Float64(width)
         (isfinite(rf) && rf > 0.0) ||
-            throw(ThermalDomainError("rmax must be finite and positive, got $rmax";
-                                     parameter=:rmax))
+            throw(
+            ThermalDomainError(
+                "rmax must be finite and positive, got $rmax";
+                parameter = :rmax
+            )
+        )
         isfinite(topt) ||
-            throw(ThermalDomainError("Topt must be finite, got $Topt"; parameter=:Topt))
+            throw(ThermalDomainError("Topt must be finite, got $Topt"; parameter = :Topt))
         (isfinite(wf) && wf > 0.0) ||
-            throw(ThermalDomainError("width must be finite and positive, got $width";
-                                     parameter=:width))
+            throw(
+            ThermalDomainError(
+                "width must be finite and positive, got $width";
+                parameter = :width
+            )
+        )
         return new(rf, topt, wf)
     end
 end
@@ -136,33 +168,57 @@ struct SharpeSchoolfieldTPC <: AbstractTPC
     Th::Float64
     Tref::Float64
     boltzmann::Float64
-    function SharpeSchoolfieldTPC(r_ref::Real, E::Real, Eh::Real, Th::Real, Tref::Real;
-                                  boltzmann::Real=_RTPC_BOLTZMANN_EV)
+    function SharpeSchoolfieldTPC(
+            r_ref::Real, E::Real, Eh::Real, Th::Real, Tref::Real;
+            boltzmann::Real = _RTPC_BOLTZMANN_EV
+        )
         rf, ef, ehf = Float64(r_ref), Float64(E), Float64(Eh)
         thf, treff, kbf = Float64(Th), Float64(Tref), Float64(boltzmann)
         (isfinite(rf) && rf > 0.0) ||
-            throw(ThermalDomainError("r_ref must be finite and positive, got $r_ref";
-                                     parameter=:r_ref))
+            throw(
+            ThermalDomainError(
+                "r_ref must be finite and positive, got $r_ref";
+                parameter = :r_ref
+            )
+        )
         (isfinite(ef) && ef > 0.0) ||
-            throw(ThermalDomainError("activation energy E must be finite and positive, got $E";
-                                     parameter=:E))
+            throw(
+            ThermalDomainError(
+                "activation energy E must be finite and positive, got $E";
+                parameter = :E
+            )
+        )
         (isfinite(ehf) && ehf > ef) ||
-            throw(ThermalDomainError("deactivation energy Eh must exceed E ($ef), got $Eh";
-                                     parameter=:Eh))
+            throw(
+            ThermalDomainError(
+                "deactivation energy Eh must exceed E ($ef), got $Eh";
+                parameter = :Eh
+            )
+        )
         (isfinite(thf) && thf > -_KELVIN_OFFSET) ||
-            throw(ThermalDomainError("Th must exceed -273.15 °C, got $Th"; parameter=:Th))
+            throw(ThermalDomainError("Th must exceed -273.15 °C, got $Th"; parameter = :Th))
         (isfinite(treff) && treff > -_KELVIN_OFFSET) ||
-            throw(ThermalDomainError("Tref must exceed -273.15 °C, got $Tref";
-                                     parameter=:Tref))
+            throw(
+            ThermalDomainError(
+                "Tref must exceed -273.15 °C, got $Tref";
+                parameter = :Tref
+            )
+        )
         (isfinite(kbf) && kbf > 0.0) ||
-            throw(ThermalDomainError("boltzmann constant must be positive, got $boltzmann";
-                                     parameter=:boltzmann))
+            throw(
+            ThermalDomainError(
+                "boltzmann constant must be positive, got $boltzmann";
+                parameter = :boltzmann
+            )
+        )
         return new(rf, ef, ehf, thf, treff, kbf)
     end
 end
 
-function SharpeSchoolfieldTPC(; r_ref::Real, E::Real, Eh::Real, Th::Real, Tref::Real,
-                              boltzmann::Real=_RTPC_BOLTZMANN_EV)
+function SharpeSchoolfieldTPC(;
+        r_ref::Real, E::Real, Eh::Real, Th::Real, Tref::Real,
+        boltzmann::Real = _RTPC_BOLTZMANN_EV
+    )
     return SharpeSchoolfieldTPC(r_ref, E, Eh, Th, Tref; boltzmann)
 end
 
@@ -200,8 +256,12 @@ function evaluate_tpc(tpc::SharpeSchoolfieldTPC, T::Real)
     Tf = float(T)
     Tk = Tf + _KELVIN_OFFSET
     Tk > zero(Tk) ||
-        throw(ThermalDomainError("temperature T must exceed -273.15 °C, got $T";
-                                 parameter=:T))
+        throw(
+        ThermalDomainError(
+            "temperature T must exceed -273.15 °C, got $T";
+            parameter = :T
+        )
+    )
     Tref_k = tpc.Tref + _KELVIN_OFFSET
     Th_k = tpc.Th + _KELVIN_OFFSET
     inv_k = 1.0 / tpc.boltzmann
@@ -244,27 +304,29 @@ function tpc_optimum(tpc::BriereTPC)
     C = m * tmin * tmax
     disc = max(0.0, B * B - 4.0 * A * C)
     Topt = (B + sqrt(disc)) / (2.0 * A)
-    return (; Topt, rmax=Float64(evaluate_tpc(tpc, Topt)))
+    return (; Topt, rmax = Float64(evaluate_tpc(tpc, Topt)))
 end
 
 function tpc_optimum(tpc::QuadraticTPC)
     Topt = 0.5 * (tpc.Tmin + tpc.Tmax)
-    return (; Topt, rmax=Float64(evaluate_tpc(tpc, Topt)))
+    return (; Topt, rmax = Float64(evaluate_tpc(tpc, Topt)))
 end
 
 function tpc_optimum(tpc::GaussianTPC)
-    return (; Topt=tpc.Topt, rmax=tpc.rmax)
+    return (; Topt = tpc.Topt, rmax = tpc.rmax)
 end
 
 function tpc_optimum(tpc::SharpeSchoolfieldTPC)
     Th_k = tpc.Th + _KELVIN_OFFSET
     inv_Topt_k = 1.0 / Th_k + (tpc.boltzmann / tpc.Eh) * log(tpc.Eh / tpc.E - 1.0)
     Topt = 1.0 / inv_Topt_k - _KELVIN_OFFSET
-    return (; Topt, rmax=Float64(evaluate_tpc(tpc, Topt)))
+    return (; Topt, rmax = Float64(evaluate_tpc(tpc, Topt)))
 end
 
-function _bisect_monotone(f, lo::Float64, hi::Float64, target::Float64, increasing::Bool;
-                          tol::Float64=1e-11, max_iter::Int=100)
+function _bisect_monotone(
+        f, lo::Float64, hi::Float64, target::Float64, increasing::Bool;
+        tol::Float64 = 1.0e-11, max_iter::Int = 100
+    )
     a = lo
     b = hi
     for _ in 1:max_iter
@@ -298,49 +360,65 @@ Compute the thermal performance breadth at `fraction ∈ (0, 1)` of peak perform
 Topt, rmax)` where `evaluate_tpc(tpc, T) >= fraction * rmax` for `T ∈ [Tlow, Thigh]` and
 `breadth = Thigh - Tlow`.
 """
-function tpc_thermal_breadth(tpc::QuadraticTPC; fraction::Real=0.5, tol::Real=1e-10)
+function tpc_thermal_breadth(tpc::QuadraticTPC; fraction::Real = 0.5, tol::Real = 1.0e-10)
     _ = tol
     f = Float64(fraction)
     (0.0 < f < 1.0) ||
-        throw(ThermalDomainError("fraction must lie strictly in (0, 1), got $fraction";
-                                 parameter=:fraction))
+        throw(
+        ThermalDomainError(
+            "fraction must lie strictly in (0, 1), got $fraction";
+            parameter = :fraction
+        )
+    )
     opt = tpc_optimum(tpc)
     half_w = 0.5 * (tpc.Tmax - tpc.Tmin) * sqrt(1.0 - f)
     Tlow = opt.Topt - half_w
     Thigh = opt.Topt + half_w
-    return (; fraction=f, Tlow, Thigh, breadth=Thigh - Tlow, opt.Topt, opt.rmax)
+    return (; fraction = f, Tlow, Thigh, breadth = Thigh - Tlow, opt.Topt, opt.rmax)
 end
 
-function tpc_thermal_breadth(tpc::GaussianTPC; fraction::Real=0.5, tol::Real=1e-10)
+function tpc_thermal_breadth(tpc::GaussianTPC; fraction::Real = 0.5, tol::Real = 1.0e-10)
     _ = tol
     f = Float64(fraction)
     (0.0 < f < 1.0) ||
-        throw(ThermalDomainError("fraction must lie strictly in (0, 1), got $fraction";
-                                 parameter=:fraction))
+        throw(
+        ThermalDomainError(
+            "fraction must lie strictly in (0, 1), got $fraction";
+            parameter = :fraction
+        )
+    )
     half_w = tpc.width * sqrt(-2.0 * log(f))
     Tlow = tpc.Topt - half_w
     Thigh = tpc.Topt + half_w
-    return (; fraction=f, Tlow, Thigh, breadth=Thigh - Tlow, Topt=tpc.Topt, rmax=tpc.rmax)
+    return (; fraction = f, Tlow, Thigh, breadth = Thigh - Tlow, Topt = tpc.Topt, rmax = tpc.rmax)
 end
 
-function tpc_thermal_breadth(tpc::BriereTPC; fraction::Real=0.5, tol::Real=1e-10)
+function tpc_thermal_breadth(tpc::BriereTPC; fraction::Real = 0.5, tol::Real = 1.0e-10)
     f = Float64(fraction)
     (0.0 < f < 1.0) ||
-        throw(ThermalDomainError("fraction must lie strictly in (0, 1), got $fraction";
-                                 parameter=:fraction))
+        throw(
+        ThermalDomainError(
+            "fraction must lie strictly in (0, 1), got $fraction";
+            parameter = :fraction
+        )
+    )
     opt = tpc_optimum(tpc)
     target = f * opt.rmax
     lo_bound = max(0.0, tpc.Tmin)
-    Tlow = _bisect_monotone(tpc, lo_bound, opt.Topt, target, true; tol=Float64(tol))
-    Thigh = _bisect_monotone(tpc, opt.Topt, tpc.Tmax, target, false; tol=Float64(tol))
-    return (; fraction=f, Tlow, Thigh, breadth=Thigh - Tlow, opt.Topt, opt.rmax)
+    Tlow = _bisect_monotone(tpc, lo_bound, opt.Topt, target, true; tol = Float64(tol))
+    Thigh = _bisect_monotone(tpc, opt.Topt, tpc.Tmax, target, false; tol = Float64(tol))
+    return (; fraction = f, Tlow, Thigh, breadth = Thigh - Tlow, opt.Topt, opt.rmax)
 end
 
-function tpc_thermal_breadth(tpc::SharpeSchoolfieldTPC; fraction::Real=0.5, tol::Real=1e-10)
+function tpc_thermal_breadth(tpc::SharpeSchoolfieldTPC; fraction::Real = 0.5, tol::Real = 1.0e-10)
     f = Float64(fraction)
     (0.0 < f < 1.0) ||
-        throw(ThermalDomainError("fraction must lie strictly in (0, 1), got $fraction";
-                                 parameter=:fraction))
+        throw(
+        ThermalDomainError(
+            "fraction must lie strictly in (0, 1), got $fraction";
+            parameter = :fraction
+        )
+    )
     opt = tpc_optimum(tpc)
     target = f * opt.rmax
     # Bracket below Topt (bounded above -273.14 °C)
@@ -357,9 +435,9 @@ function tpc_thermal_breadth(tpc::SharpeSchoolfieldTPC; fraction::Real=0.5, tol:
         step_hi *= 2.0
         hi = opt.Topt + step_hi
     end
-    Tlow = _bisect_monotone(tpc, lo, opt.Topt, target, true; tol=Float64(tol))
-    Thigh = _bisect_monotone(tpc, opt.Topt, hi, target, false; tol=Float64(tol))
-    return (; fraction=f, Tlow, Thigh, breadth=Thigh - Tlow, opt.Topt, opt.rmax)
+    Tlow = _bisect_monotone(tpc, lo, opt.Topt, target, true; tol = Float64(tol))
+    Thigh = _bisect_monotone(tpc, opt.Topt, hi, target, false; tol = Float64(tol))
+    return (; fraction = f, Tlow, Thigh, breadth = Thigh - Tlow, opt.Topt, opt.rmax)
 end
 
 # ------------------------------------------------------------------------------
@@ -401,8 +479,10 @@ _eval_trait(x::Real, ::Float64) = Float64(x)
 _eval_trait(x::AbstractTPC, T::Float64) = Float64(evaluate_tpc(x, T))
 _eval_trait(x, T::Float64) = Float64(x(T))
 
-function _golden_section_max(f, a::Float64, b::Float64; tol::Float64=1e-9,
-                             max_iter::Int=100)
+function _golden_section_max(
+        f, a::Float64, b::Float64; tol::Float64 = 1.0e-9,
+        max_iter::Int = 100
+    )
     gr = 0.5 * (sqrt(5.0) - 1.0)
     lo = a
     hi = b
@@ -430,8 +510,10 @@ function _golden_section_max(f, a::Float64, b::Float64; tol::Float64=1e-9,
     return xstar, Float64(f(xstar))
 end
 
-function _find_threshold_crossings(r0_fn, Ts::Vector{Float64}, vals::Vector{Float64},
-                                   threshold::Float64, Topt::Float64, r0_max::Float64)
+function _find_threshold_crossings(
+        r0_fn, Ts::Vector{Float64}, vals::Vector{Float64},
+        threshold::Float64, Topt::Float64, r0_max::Float64
+    )
     if r0_max < threshold
         return NaN, NaN
     end
@@ -457,7 +539,7 @@ function _find_threshold_crossings(r0_fn, Ts::Vector{Float64}, vals::Vector{Floa
     return Tlow, Thigh
 end
 
-struct _MordecaiR0Callable{FA,FBC,FPDR,FMU,FLF,FEFD,FPEA,FMDR}
+struct _MordecaiR0Callable{FA, FBC, FPDR, FMU, FLF, FEFD, FPEA, FMDR}
     a::FA
     bc::FBC
     pdr::FPDR
@@ -533,15 +615,27 @@ In the keyword form, each vector/pathogen trait may be an [`AbstractTPC`](@ref),
 """
 function thermal_r0_curve(r0_fn, temperatures::AbstractVector{<:Real})
     length(temperatures) >= 3 ||
-        throw(ThermalDomainError("temperatures must contain at least 3 points";
-                                 parameter=:temperatures))
+        throw(
+        ThermalDomainError(
+            "temperatures must contain at least 3 points";
+            parameter = :temperatures
+        )
+    )
     Ts = Float64.(temperatures)
     all(isfinite, Ts) ||
-        throw(ThermalDomainError("temperatures must all be finite";
-                                 parameter=:temperatures))
-    issorted(Ts; lt=(<=)) ||
-        throw(ThermalDomainError("temperatures must be strictly increasing";
-                                 parameter=:temperatures))
+        throw(
+        ThermalDomainError(
+            "temperatures must all be finite";
+            parameter = :temperatures
+        )
+    )
+    issorted(Ts; lt = (<=)) ||
+        throw(
+        ThermalDomainError(
+            "temperatures must be strictly increasing";
+            parameter = :temperatures
+        )
+    )
 
     vals = Float64[max(0.0, Float64(r0_fn(T))) for T in Ts]
     idx_max = argmax(vals)
@@ -558,49 +652,69 @@ function thermal_r0_curve(r0_fn, temperatures::AbstractVector{<:Real})
 
     rel = r0_max > 0.0 ? (vals ./ r0_max) : zeros(Float64, length(vals))
     Tmin_p, Tmax_p = _find_threshold_crossings(r0_fn, Ts, vals, 1.0, Topt, r0_max)
-    half_lo, half_hi = _find_threshold_crossings(r0_fn, Ts, vals, 0.5 * r0_max, Topt,
-                                                 r0_max)
+    half_lo, half_hi = _find_threshold_crossings(
+        r0_fn, Ts, vals, 0.5 * r0_max, Topt,
+        r0_max
+    )
     breadth = (r0_max > 0.0 && isfinite(half_lo) && isfinite(half_hi)) ?
-              (half_hi - half_lo) : 0.0
+        (half_hi - half_lo) : 0.0
 
     pos_idx = findall(>(0.0), vals)
     Tmin_pos = isempty(pos_idx) ? NaN : Ts[first(pos_idx)]
     Tmax_pos = isempty(pos_idx) ? NaN : Ts[last(pos_idx)]
 
-    return ThermalR0Curve(Ts, vals, rel, Topt, r0_max, Tmin_p, Tmax_p, Tmin_pos, Tmax_pos,
-                          breadth)
+    return ThermalR0Curve(
+        Ts, vals, rel, Topt, r0_max, Tmin_p, Tmax_p, Tmin_pos, Tmax_pos,
+        breadth
+    )
 end
 
-function thermal_r0_curve(temperatures::AbstractVector{<:Real};
-                          a,
-                          bc,
-                          pdr,
-                          mu_v=nothing,
-                          lifespan=nothing,
-                          m_ratio::Real=1.0,
-                          EFD=nothing,
-                          pEA=nothing,
-                          MDR=nothing,
-                          density_scale::Real=1.0,
-                          r_h::Real=0.14,
-                          generation_convention::Symbol=:next_generation)
+function thermal_r0_curve(
+        temperatures::AbstractVector{<:Real};
+        a,
+        bc,
+        pdr,
+        mu_v = nothing,
+        lifespan = nothing,
+        m_ratio::Real = 1.0,
+        EFD = nothing,
+        pEA = nothing,
+        MDR = nothing,
+        density_scale::Real = 1.0,
+        r_h::Real = 0.14,
+        generation_convention::Symbol = :next_generation
+    )
     (mu_v !== nothing || lifespan !== nothing) ||
-        throw(ThermalDomainError("provide either `mu_v` or `lifespan`"; parameter=:mu_v))
+        throw(ThermalDomainError("provide either `mu_v` or `lifespan`"; parameter = :mu_v))
     (isfinite(Float64(r_h)) && Float64(r_h) > 0.0) ||
-        throw(ThermalDomainError("host recovery rate r_h must be positive, got $r_h";
-                                 parameter=:r_h))
+        throw(
+        ThermalDomainError(
+            "host recovery rate r_h must be positive, got $r_h";
+            parameter = :r_h
+        )
+    )
     (isfinite(Float64(m_ratio)) && Float64(m_ratio) > 0.0) ||
-        throw(ThermalDomainError("m_ratio must be positive, got $m_ratio";
-                                 parameter=:m_ratio))
+        throw(
+        ThermalDomainError(
+            "m_ratio must be positive, got $m_ratio";
+            parameter = :m_ratio
+        )
+    )
     (isfinite(Float64(density_scale)) && Float64(density_scale) > 0.0) ||
-        throw(ThermalDomainError("density_scale must be positive, got $density_scale";
-                                 parameter=:density_scale))
+        throw(
+        ThermalDomainError(
+            "density_scale must be positive, got $density_scale";
+            parameter = :density_scale
+        )
+    )
     generation_convention in (:next_generation, :cycle) ||
         throw(ArgumentError("generation_convention must be :next_generation or :cycle, got :$generation_convention"))
 
-    fn = _MordecaiR0Callable(a, bc, pdr, mu_v, lifespan, EFD, pEA, MDR, Float64(m_ratio),
-                             Float64(r_h), Float64(density_scale),
-                             generation_convention === :next_generation)
+    fn = _MordecaiR0Callable(
+        a, bc, pdr, mu_v, lifespan, EFD, pEA, MDR, Float64(m_ratio),
+        Float64(r_h), Float64(density_scale),
+        generation_convention === :next_generation
+    )
     return thermal_r0_curve(fn, temperatures)
 end
 
@@ -608,7 +722,7 @@ end
 # Pathogen-vs-probiotic thermal mismatch & thermal refuge analysis
 # ------------------------------------------------------------------------------
 
-struct _ThermalMarginCallable{FP,FB}
+struct _ThermalMarginCallable{FP, FB}
     pathogen_tpc::FP
     probiotic_tpc::FB
     path_scale::Float64
@@ -663,21 +777,27 @@ Returns a `NamedTuple` with fields:
 - `pathogen_refuge::Bool`: `true` when the pathogen strictly outperforms the probiotic at
   `T` (on the normalised scale if `normalize = true`, or raw scale if `normalize = false`).
 """
-function thermal_mismatch(pathogen_tpc, probiotic_tpc, T::Real;
-                          normalize::Bool=true,
-                          pathogen_rmax::Union{Nothing,Real}=nothing,
-                          probiotic_rmax::Union{Nothing,Real}=nothing)
+function thermal_mismatch(
+        pathogen_tpc, probiotic_tpc, T::Real;
+        normalize::Bool = true,
+        pathogen_rmax::Union{Nothing, Real} = nothing,
+        probiotic_rmax::Union{Nothing, Real} = nothing
+    )
     Tf = Float64(T)
     isfinite(Tf) ||
-        throw(ThermalDomainError("temperature T must be finite, got $T"; parameter=:T))
+        throw(ThermalDomainError("temperature T must be finite, got $T"; parameter = :T))
     p_path = max(0.0, Float64(_eval_trait(pathogen_tpc, Tf)))
     p_prob = max(0.0, Float64(_eval_trait(probiotic_tpc, Tf)))
 
     rmax_path = if pathogen_rmax !== nothing
         v = Float64(pathogen_rmax)
         (isfinite(v) && v > 0.0) ||
-            throw(ThermalDomainError("pathogen_rmax must be finite and positive, got $pathogen_rmax";
-                                     parameter=:pathogen_rmax))
+            throw(
+            ThermalDomainError(
+                "pathogen_rmax must be finite and positive, got $pathogen_rmax";
+                parameter = :pathogen_rmax
+            )
+        )
         v
     elseif pathogen_tpc isa AbstractTPC
         tpc_optimum(pathogen_tpc).rmax
@@ -688,8 +808,12 @@ function thermal_mismatch(pathogen_tpc, probiotic_tpc, T::Real;
     rmax_prob = if probiotic_rmax !== nothing
         v = Float64(probiotic_rmax)
         (isfinite(v) && v > 0.0) ||
-            throw(ThermalDomainError("probiotic_rmax must be finite and positive, got $probiotic_rmax";
-                                     parameter=:probiotic_rmax))
+            throw(
+            ThermalDomainError(
+                "probiotic_rmax must be finite and positive, got $probiotic_rmax";
+                parameter = :probiotic_rmax
+            )
+        )
         v
     elseif probiotic_tpc isa AbstractTPC
         tpc_optimum(probiotic_tpc).rmax
@@ -707,18 +831,20 @@ function thermal_mismatch(pathogen_tpc, probiotic_tpc, T::Real;
     denom = a_cmp + b_cmp
     idx = denom > 0.0 ? ((b_cmp - a_cmp) / denom) : 0.0
     ratio = p_path > 0.0 ? (p_prob / p_path) : (p_prob > 0.0 ? Inf : 1.0)
-    refuge = (a_cmp > b_cmp + 1e-15) && (a_cmp > 0.0)
+    refuge = (a_cmp > b_cmp + 1.0e-15) && (a_cmp > 0.0)
 
-    return (; temperature=Tf,
-            pathogen_performance=p_path,
-            probiotic_performance=p_prob,
-            relative_pathogen=rel_path,
-            relative_probiotic=rel_prob,
-            advantage=adv,
-            relative_margin=rel_margin,
-            mismatch_index=idx,
-            performance_ratio=ratio,
-            pathogen_refuge=refuge)
+    return (;
+        temperature = Tf,
+        pathogen_performance = p_path,
+        probiotic_performance = p_prob,
+        relative_pathogen = rel_path,
+        relative_probiotic = rel_prob,
+        advantage = adv,
+        relative_margin = rel_margin,
+        mismatch_index = idx,
+        performance_ratio = ratio,
+        pathogen_refuge = refuge,
+    )
 end
 
 """
@@ -755,17 +881,23 @@ Returns a `NamedTuple` with fields:
 - `refuge_fraction::Float64`: fraction of the evaluated temperature span occupied by
   pathogen thermal-refuge windows.
 """
-function thermal_mismatch_curve(pathogen_tpc, probiotic_tpc,
-                                Ts::AbstractVector{<:Real};
-                                normalize::Bool=true)
+function thermal_mismatch_curve(
+        pathogen_tpc, probiotic_tpc,
+        Ts::AbstractVector{<:Real};
+        normalize::Bool = true
+    )
     length(Ts) >= 3 ||
-        throw(ThermalDomainError("Ts must contain at least 3 temperature points";
-                                 parameter=:Ts))
+        throw(
+        ThermalDomainError(
+            "Ts must contain at least 3 temperature points";
+            parameter = :Ts
+        )
+    )
     temps = Float64.(Ts)
     all(isfinite, temps) ||
-        throw(ThermalDomainError("Ts must all be finite"; parameter=:Ts))
-    issorted(temps; lt=(<=)) ||
-        throw(ThermalDomainError("Ts must be strictly increasing"; parameter=:Ts))
+        throw(ThermalDomainError("Ts must all be finite"; parameter = :Ts))
+    issorted(temps; lt = (<=)) ||
+        throw(ThermalDomainError("Ts must be strictly increasing"; parameter = :Ts))
 
     path_topt, path_rmax = _tpc_peak_info(pathogen_tpc, temps)
     prob_topt, prob_rmax = _tpc_peak_info(probiotic_tpc, temps)
@@ -785,8 +917,10 @@ function thermal_mismatch_curve(pathogen_tpc, probiotic_tpc,
     active_margin = Vector{Float64}(undef, n)
 
     for k in 1:n
-        pt = thermal_mismatch(pathogen_tpc, probiotic_tpc, temps[k];
-                              normalize, pathogen_rmax=p_rmax, probiotic_rmax=b_rmax)
+        pt = thermal_mismatch(
+            pathogen_tpc, probiotic_tpc, temps[k];
+            normalize, pathogen_rmax = p_rmax, probiotic_rmax = b_rmax
+        )
         path_perf[k] = pt.pathogen_performance
         prob_perf[k] = pt.probiotic_performance
         rel_path[k] = pt.relative_pathogen
@@ -799,24 +933,30 @@ function thermal_mismatch_curve(pathogen_tpc, probiotic_tpc,
         active_margin[k] = normalize ? pt.relative_margin : pt.advantage
     end
 
-    margin_fn = _ThermalMarginCallable(pathogen_tpc, probiotic_tpc,
-                                       normalize ? (1.0 / p_rmax) : 1.0,
-                                       normalize ? (1.0 / b_rmax) : 1.0)
+    margin_fn = _ThermalMarginCallable(
+        pathogen_tpc, probiotic_tpc,
+        normalize ? (1.0 / p_rmax) : 1.0,
+        normalize ? (1.0 / b_rmax) : 1.0
+    )
 
     crossovers = Float64[]
     for k in 1:(n - 1)
         m1 = active_margin[k]
         m2 = active_margin[k + 1]
-        if m1 < -1e-15 && m2 > 1e-15
-            push!(crossovers,
-                  _bisect_monotone(margin_fn, temps[k], temps[k + 1], 0.0, true))
-        elseif m1 > 1e-15 && m2 < -1e-15
-            push!(crossovers,
-                  _bisect_monotone(margin_fn, temps[k], temps[k + 1], 0.0, false))
+        if m1 < -1.0e-15 && m2 > 1.0e-15
+            push!(
+                crossovers,
+                _bisect_monotone(margin_fn, temps[k], temps[k + 1], 0.0, true)
+            )
+        elseif m1 > 1.0e-15 && m2 < -1.0e-15
+            push!(
+                crossovers,
+                _bisect_monotone(margin_fn, temps[k], temps[k + 1], 0.0, false)
+            )
         end
     end
 
-    refuge_windows = Tuple{Float64,Float64}[]
+    refuge_windows = Tuple{Float64, Float64}[]
     k = 1
     while k <= n
         if refuge_mask[k]
@@ -825,12 +965,12 @@ function thermal_mismatch_curve(pathogen_tpc, probiotic_tpc,
                 k += 1
             end
             k_hi = k
-            w_lo = if k_lo > 1 && active_margin[k_lo - 1] > 1e-15
+            w_lo = if k_lo > 1 && active_margin[k_lo - 1] > 1.0e-15
                 _bisect_monotone(margin_fn, temps[k_lo - 1], temps[k_lo], 0.0, false)
             else
                 temps[k_lo]
             end
-            w_hi = if k_hi < n && active_margin[k_hi + 1] > 1e-15
+            w_hi = if k_hi < n && active_margin[k_hi + 1] > 1.0e-15
                 _bisect_monotone(margin_fn, temps[k_hi], temps[k_hi + 1], 0.0, true)
             else
                 temps[k_hi]
@@ -860,22 +1000,24 @@ function thermal_mismatch_curve(pathogen_tpc, probiotic_tpc,
     ref_width = isempty(refuge_windows) ? 0.0 : sum(w[2] - w[1] for w in refuge_windows)
     ref_frac = span > 0.0 ? clamp(ref_width / span, 0.0, 1.0) : 0.0
 
-    return (; temperatures=temps,
-            pathogen_performance=path_perf,
-            probiotic_performance=prob_perf,
-            relative_pathogen=rel_path,
-            relative_probiotic=rel_prob,
-            advantage=adv,
-            relative_margin=rel_m,
-            mismatch_index=idx_v,
-            performance_ratio=ratio_v,
-            pathogen_refuge_mask=refuge_mask,
-            refuge_windows=refuge_windows,
-            cold_refuge=cold_refuge,
-            warm_refuge=warm_refuge,
-            crossover_temperatures=crossovers,
-            pathogen_Topt=path_topt,
-            probiotic_Topt=prob_topt,
-            topt_shift=prob_topt - path_topt,
-            refuge_fraction=ref_frac)
+    return (;
+        temperatures = temps,
+        pathogen_performance = path_perf,
+        probiotic_performance = prob_perf,
+        relative_pathogen = rel_path,
+        relative_probiotic = rel_prob,
+        advantage = adv,
+        relative_margin = rel_m,
+        mismatch_index = idx_v,
+        performance_ratio = ratio_v,
+        pathogen_refuge_mask = refuge_mask,
+        refuge_windows = refuge_windows,
+        cold_refuge = cold_refuge,
+        warm_refuge = warm_refuge,
+        crossover_temperatures = crossovers,
+        pathogen_Topt = path_topt,
+        probiotic_Topt = prob_topt,
+        topt_shift = prob_topt - path_topt,
+        refuge_fraction = ref_frac,
+    )
 end

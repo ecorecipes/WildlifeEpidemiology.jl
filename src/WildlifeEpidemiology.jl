@@ -55,11 +55,11 @@ module WildlifeEpidemiology
 using Distributions: NegativeBinomial
 using EcologicalInterfaces: AbstractEcologicalAction, NoIntervention, no_intervention
 import EcologicalInterfaces: apply_action, draw_weights, final_abundance, outcome,
-                             parameter_draws, simulate, species_trajectory, with_parameters
+    parameter_draws, simulate, species_trajectory, with_parameters
 using ForwardDiff: ForwardDiff
 using Graphs: AbstractGraph, SimpleGraph, add_edge!, dst, edges, ne, neighbors, nv, src
 using LinearAlgebra: Diagonal, I, Symmetric, dot, eigen, eigvals, inv, issuccess, lu, mul!,
-                     norm
+    norm
 using Logging: @warn
 using Random: AbstractRNG, Xoshiro, randexp
 using SpecialFunctions: loggamma
@@ -68,52 +68,52 @@ using Tables: Tables
 
 # Domain exceptions
 export EpidemiologyError, ThermalDomainError, TransmissionDomainError,
-       MissingEpidemiologyExtensionError
+    MissingEpidemiologyExtensionError
 
 # Thermal performance curves, climate-driven R0(T) & thermal mismatch
 export AbstractTPC, BriereTPC, QuadraticTPC, GaussianTPC, SharpeSchoolfieldTPC,
-       ThermalR0Curve, evaluate_tpc, tpc_optimum, tpc_thermal_breadth, tpc_derivative,
-       thermal_r0_curve, thermal_mismatch, thermal_mismatch_curve
+    ThermalR0Curve, evaluate_tpc, tpc_optimum, tpc_thermal_breadth, tpc_derivative,
+    thermal_r0_curve, thermal_mismatch, thermal_mismatch_curve
 
 # Next-generation matrix, type-reproduction & seasonal Floquet R0
 export NextGenerationMatrix, TypeReproductionResult, SeasonalFloquetResult,
-       next_generation_matrix, type_reproduction_number, seasonal_floquet_r0,
-       critical_vaccination_fraction, critical_culling_threshold
+    next_generation_matrix, type_reproduction_number, seasonal_floquet_r0,
+    critical_vaccination_fraction, critical_culling_threshold
 
 # Multi-host, environmental-pool, pulsed interventions & host-symbiont transmission
 export PulseEvent, MultiHostEnvModel, MultiHostSimulation, DilutionSweepResult,
-       multihost_dfe, multihost_rhs, simulate_multihost, multihost_ngm,
-       multihost_floquet_r0, dilution_effect_sweep
+    multihost_dfe, multihost_rhs, simulate_multihost, multihost_ngm,
+    multihost_floquet_r0, dilution_effect_sweep
 export SymbiontHostModel, SymbiontHostSimulation, simulate_symbiont_host,
-       symbiont_invasion_r0
+    symbiont_invasion_r0
 
 # Anderson & May macroparasite dynamics
 export AndersonMayMacroparasiteModel, MacroparasiteSimulation,
-       macroparasite_r0, macroparasite_thresholds, macroparasite_burden_distribution,
-       macroparasite_prevalence, macroparasite_rhs, simulate_macroparasite
+    macroparasite_r0, macroparasite_thresholds, macroparasite_burden_distribution,
+    macroparasite_prevalence, macroparasite_rhs, simulate_macroparasite
 
 # Vector-borne & CWD environmental-prion dynamics
 export RossMacdonaldModel, RossMacdonaldSimulation,
-       ross_macdonald_at_temperature, vectorial_capacity, ross_macdonald_r0,
-       ross_macdonald_ngm, ross_macdonald_rhs, simulate_ross_macdonald
+    ross_macdonald_at_temperature, vectorial_capacity, ross_macdonald_r0,
+    ross_macdonald_ngm, ross_macdonald_rhs, simulate_ross_macdonald
 export CWDPrionModel, CWDSimulation, cwd_dfe, cwd_ngm, cwd_rhs, simulate_cwd
 
 # Coinfection & contact-network epidemics
 export CoinfectionModel, CoinfectionSimulation,
-       coinfection_r0, coinfection_resident_equilibrium, coinfection_invasion_r0,
-       coinfection_rhs, simulate_coinfection
+    coinfection_r0, coinfection_resident_equilibrium, coinfection_invasion_r0,
+    coinfection_rhs, simulate_coinfection
 export NetworkEpidemicModel, NetworkODESimulation, NetworkSSASimulation,
-       network_epidemic_threshold, network_ode_rhs, simulate_network_ode,
-       simulate_network_ssa, simulate_network_ssa_ensemble
+    network_epidemic_threshold, network_ode_rhs, simulate_network_ode,
+    simulate_network_ssa, simulate_network_ssa_ensemble
 
 # Disease management actions, surveillance helper, EcologicalInterfaces & extension entry points
 export VaccinationAction, CullingAction, BiosecurityAction, TreatmentAction,
-       CompositeDiseaseAction, DiseaseManagementProblem,
-       sentinel_detection_probabilities,
-       epidemic_ode_problem, disease_decision_problem, sentinel_surveillance_channel
+    CompositeDiseaseAction, DiseaseManagementProblem,
+    sentinel_detection_probabilities,
+    epidemic_ode_problem, disease_decision_problem, sentinel_surveillance_channel
 export AbstractEcologicalAction, NoIntervention, no_intervention,
-       with_parameters, apply_action, simulate, outcome, parameter_draws, draw_weights,
-       species_trajectory, final_abundance
+    with_parameters, apply_action, simulate, outcome, parameter_draws, draw_weights,
+    species_trajectory, final_abundance
 
 include("errors.jl")
 include("rk4.jl")

@@ -42,37 +42,59 @@ Heesterbeek & Roberts 2010; van den Driessche & Watmough 2002).
 Throws [`TransmissionDomainError`](@ref) if `F` has negative entries, `V` is singular, or
 `V⁻¹` has negative entries.
 """
-function next_generation_matrix(F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real};
-                                names::Union{Nothing,AbstractVector}=nothing)
+function next_generation_matrix(
+        F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real};
+        names::Union{Nothing, AbstractVector} = nothing
+    )
     n, m = size(F)
     (n == m && n >= 1) ||
-        throw(TransmissionDomainError("F must be a non-empty square matrix, got $(size(F))";
-                                      parameter=:F))
+        throw(
+        TransmissionDomainError(
+            "F must be a non-empty square matrix, got $(size(F))";
+            parameter = :F
+        )
+    )
     size(V) == (n, n) ||
-        throw(TransmissionDomainError("V size $(size(V)) does not match F size $(size(F))";
-                                      parameter=:V))
+        throw(
+        TransmissionDomainError(
+            "V size $(size(V)) does not match F size $(size(F))";
+            parameter = :V
+        )
+    )
     Fm = Matrix{Float64}(F)
     Vm = Matrix{Float64}(V)
     all(isfinite, Fm) ||
-        throw(TransmissionDomainError("F must contain only finite entries"; parameter=:F))
+        throw(TransmissionDomainError("F must contain only finite entries"; parameter = :F))
     all(isfinite, Vm) ||
-        throw(TransmissionDomainError("V must contain only finite entries"; parameter=:V))
-    minimum(Fm) >= -1e-13 ||
-        throw(TransmissionDomainError("F must be entrywise nonnegative, got minimum $(minimum(Fm))";
-                                      parameter=:F))
+        throw(TransmissionDomainError("V must contain only finite entries"; parameter = :V))
+    minimum(Fm) >= -1.0e-13 ||
+        throw(
+        TransmissionDomainError(
+            "F must be entrywise nonnegative, got minimum $(minimum(Fm))";
+            parameter = :F
+        )
+    )
     Fm = max.(Fm, 0.0)
 
-    fac = lu(Vm; check=false)
+    fac = lu(Vm; check = false)
     issuccess(fac) ||
-        throw(TransmissionDomainError("transition/removal matrix V is singular";
-                                      parameter=:V))
+        throw(
+        TransmissionDomainError(
+            "transition/removal matrix V is singular";
+            parameter = :V
+        )
+    )
     Vinv = inv(fac)
-    minimum(Vinv) >= -1e-11 ||
-        throw(TransmissionDomainError("V is not inverse-positive (min(V⁻¹) = $(minimum(Vinv)) < 0)";
-                                      parameter=:V))
-    Vinv_clean = [abs(x) < 1e-14 && x < 0.0 ? 0.0 : x for x in Vinv]
+    minimum(Vinv) >= -1.0e-11 ||
+        throw(
+        TransmissionDomainError(
+            "V is not inverse-positive (min(V⁻¹) = $(minimum(Vinv)) < 0)";
+            parameter = :V
+        )
+    )
+    Vinv_clean = [abs(x) < 1.0e-14 && x < 0.0 ? 0.0 : x for x in Vinv]
     K = Fm * Vinv_clean
-    K = [abs(x) < 1e-15 && x < 0.0 ? 0.0 : x for x in K]
+    K = [abs(x) < 1.0e-15 && x < 0.0 ? 0.0 : x for x in K]
 
     r0, w, v = _perron_vectors(K)
     elast = zeros(Float64, n, n)
@@ -169,16 +191,26 @@ determines the exact critical control/vaccination coverage `p_c = 1 - 1 / T_targ
 when interventions target only `target_indices`. If `ρ((I - P) K) >= 1`, returns
 `T_type = Inf` and `controllable = false`.
 """
-function type_reproduction_number(K::AbstractMatrix{<:Real}, target_indices;
-                                  names::Union{Nothing,AbstractVector}=nothing)
+function type_reproduction_number(
+        K::AbstractMatrix{<:Real}, target_indices;
+        names::Union{Nothing, AbstractVector} = nothing
+    )
     n, m = size(K)
     (n == m && n >= 1) ||
-        throw(TransmissionDomainError("K must be a non-empty square matrix, got $(size(K))";
-                                      parameter=:K))
+        throw(
+        TransmissionDomainError(
+            "K must be a non-empty square matrix, got $(size(K))";
+            parameter = :K
+        )
+    )
     Km = Matrix{Float64}(K)
-    (all(isfinite, Km) && minimum(Km) >= -1e-13) ||
-        throw(TransmissionDomainError("K must be finite and entrywise nonnegative";
-                                      parameter=:K))
+    (all(isfinite, Km) && minimum(Km) >= -1.0e-13) ||
+        throw(
+        TransmissionDomainError(
+            "K must be finite and entrywise nonnegative";
+            parameter = :K
+        )
+    )
     Km = max.(Km, 0.0)
     nms = if names === nothing
         Symbol[Symbol("inf_", i) for i in 1:n]
@@ -199,7 +231,7 @@ function type_reproduction_number(K::AbstractMatrix{<:Real}, target_indices;
     Q = Matrix{Float64}(IminusP * Km)
     untargeted_r0 = _spectral_radius(Q)
 
-    if untargeted_r0 >= 1.0 - 1e-13
+    if untargeted_r0 >= 1.0 - 1.0e-13
         return TypeReproductionResult(idxs, nms[idxs], Inf, r0, untargeted_r0, false, Inf)
     end
 
@@ -210,7 +242,7 @@ function type_reproduction_number(K::AbstractMatrix{<:Real}, target_indices;
 end
 
 function type_reproduction_number(ngm::NextGenerationMatrix, target_indices)
-    return type_reproduction_number(ngm.K, target_indices; names=ngm.names)
+    return type_reproduction_number(ngm.K, target_indices; names = ngm.names)
 end
 
 # ------------------------------------------------------------------------------
@@ -242,9 +274,11 @@ struct SeasonalFloquetResult
     iterations::Int
 end
 
-function _floquet_monodromy(F_nodes::Vector{Matrix{Float64}},
-                            V_nodes::Vector{Matrix{Float64}},
-                            n_steps::Int, h::Float64, inv_lam::Float64)
+function _floquet_monodromy(
+        F_nodes::Vector{Matrix{Float64}},
+        V_nodes::Vector{Matrix{Float64}},
+        n_steps::Int, h::Float64, inv_lam::Float64
+    )
     n = size(F_nodes[1], 1)
     Phi = Matrix{Float64}(I, n, n)
     A0 = Matrix{Float64}(undef, n, n)
@@ -294,14 +328,20 @@ satisfies `ρ(Φ(period; λ)) = 1`.
 systems). When `F` and `V` are constant in time, `seasonal_floquet_r0` recovers the static
 [`next_generation_matrix`](@ref) `R_0 = ρ(F V⁻¹)` to `< 1e-10`.
 """
-function seasonal_floquet_r0(F_func, V_func, period::Real;
-                             n_steps::Integer=200,
-                             tol::Real=1e-12,
-                             max_iter::Integer=120)
+function seasonal_floquet_r0(
+        F_func, V_func, period::Real;
+        n_steps::Integer = 200,
+        tol::Real = 1.0e-12,
+        max_iter::Integer = 120
+    )
     T = Float64(period)
     (isfinite(T) && T > 0.0) ||
-        throw(TransmissionDomainError("period must be finite and positive, got $period";
-                                      parameter=:period))
+        throw(
+        TransmissionDomainError(
+            "period must be finite and positive, got $period";
+            parameter = :period
+        )
+    )
     ns = Int(n_steps)
     ns >= 4 ||
         throw(ArgumentError("n_steps must be >= 4, got $n_steps"))
@@ -322,14 +362,26 @@ function seasonal_floquet_r0(F_func, V_func, period::Real;
         Ft = to_mat(F_func(t))
         Vt = to_mat(V_func(t))
         size(Ft, 1) == size(Ft, 2) ||
-            throw(TransmissionDomainError("F(t) must be square, got $(size(Ft))";
-                                          parameter=:F))
+            throw(
+            TransmissionDomainError(
+                "F(t) must be square, got $(size(Ft))";
+                parameter = :F
+            )
+        )
         size(Vt) == size(Ft) ||
-            throw(TransmissionDomainError("V(t) size $(size(Vt)) != F(t) size $(size(Ft))";
-                                          parameter=:V))
-        minimum(Ft) >= -1e-13 ||
-            throw(TransmissionDomainError("F($t) must be entrywise nonnegative";
-                                          parameter=:F))
+            throw(
+            TransmissionDomainError(
+                "V(t) size $(size(Vt)) != F(t) size $(size(Ft))";
+                parameter = :V
+            )
+        )
+        minimum(Ft) >= -1.0e-13 ||
+            throw(
+            TransmissionDomainError(
+                "F($t) must be entrywise nonnegative";
+                parameter = :F
+            )
+        )
         F_nodes[idx] = max.(Ft, 0.0)
         V_nodes[idx] = Vt
     end
@@ -351,12 +403,16 @@ function seasonal_floquet_r0(F_func, V_func, period::Real;
     # Verify -V(t) is exponentially decaying (monodromy at inv_lam = 0 has rho < 1)
     Phi_0 = _floquet_monodromy(F_nodes, V_nodes, ns, h, 0.0)
     rho_0 = _spectral_radius(Phi_0)
-    rho_0 < 1.0 - 1e-12 ||
-        throw(TransmissionDomainError("uninfected transition system dΦ/dt = -V(t)Φ is not exponentially stable (ρ = $rho_0 >= 1)";
-                                      parameter=:V))
+    rho_0 < 1.0 - 1.0e-12 ||
+        throw(
+        TransmissionDomainError(
+            "uninfected transition system dΦ/dt = -V(t)Φ is not exponentially stable (ρ = $rho_0 >= 1)";
+            parameter = :V
+        )
+    )
 
     time_avg_r0 = begin
-        fac = lu(V_bar; check=false)
+        fac = lu(V_bar; check = false)
         issuccess(fac) ? _spectral_radius(F_bar * inv(fac)) : NaN
     end
 
@@ -368,7 +424,7 @@ function seasonal_floquet_r0(F_func, V_func, period::Real;
     end
 
     # Bracket λ with ρ(Φ(T; λ_lo)) > 1 > ρ(Φ(T; λ_hi))
-    guess = (isfinite(time_avg_r0) && time_avg_r0 > 1e-8) ? time_avg_r0 : 1.0
+    guess = (isfinite(time_avg_r0) && time_avg_r0 > 1.0e-8) ? time_avg_r0 : 1.0
     lam_lo = guess
     rho_lo = _spectral_radius(_floquet_monodromy(F_nodes, V_nodes, ns, h, 1.0 / lam_lo))
     expand_lo = 0
@@ -414,8 +470,10 @@ function seasonal_floquet_r0(F_func, V_func, period::Real;
     if !converged
         @warn "seasonal_floquet_r0 did not reach tol=$tf_tol within $max_iter iterations" lam_lo lam_hi
     end
-    return SeasonalFloquetResult(lam_mid, time_avg_r0, T, Phi_mid, Phi_one, converged,
-                                 iters)
+    return SeasonalFloquetResult(
+        lam_mid, time_avg_r0, T, Phi_mid, Phi_one, converged,
+        iters
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -433,25 +491,33 @@ uses the targeted type-reproduction number `T_type` (`Inf` if untargeted hosts a
 transmission). Values exceeding `1.0` indicate that imperfect vaccine efficacy cannot
 achieve herd immunity alone.
 """
-function critical_vaccination_fraction(r0::Real; efficacy::Real=1.0)
+function critical_vaccination_fraction(r0::Real; efficacy::Real = 1.0)
     r = Float64(r0)
     eff = Float64(efficacy)
     (isfinite(eff) && 0.0 < eff <= 1.0) ||
-        throw(TransmissionDomainError("vaccine efficacy must lie in (0, 1], got $efficacy";
-                                      parameter=:efficacy))
-    isnan(r) && throw(TransmissionDomainError("r0 cannot be NaN"; parameter=:r0))
-    r < 0.0 && throw(TransmissionDomainError("r0 must be nonnegative, got $r0";
-                                             parameter=:r0))
+        throw(
+        TransmissionDomainError(
+            "vaccine efficacy must lie in (0, 1], got $efficacy";
+            parameter = :efficacy
+        )
+    )
+    isnan(r) && throw(TransmissionDomainError("r0 cannot be NaN"; parameter = :r0))
+    r < 0.0 && throw(
+        TransmissionDomainError(
+            "r0 must be nonnegative, got $r0";
+            parameter = :r0
+        )
+    )
     isinf(r) && return Inf
     r <= 1.0 && return 0.0
     return (1.0 - 1.0 / r) / eff
 end
 
-function critical_vaccination_fraction(ngm::NextGenerationMatrix; efficacy::Real=1.0)
+function critical_vaccination_fraction(ngm::NextGenerationMatrix; efficacy::Real = 1.0)
     return critical_vaccination_fraction(ngm.r0; efficacy)
 end
 
-function critical_vaccination_fraction(tr::TypeReproductionResult; efficacy::Real=1.0)
+function critical_vaccination_fraction(tr::TypeReproductionResult; efficacy::Real = 1.0)
     tr.controllable || return Inf
     return critical_vaccination_fraction(tr.T_type; efficacy)
 end
@@ -467,31 +533,53 @@ cannot invade (`R_0 < 1`):
 - Two-argument form `(r0, N)` returns `(; critical_density = N / r0, cull_fraction = max(0, 1 - 1 / r0), r0)`
   assuming linear scaling of `R_0` with density `N` (density-dependent transmission).
 """
-function critical_culling_threshold(; beta::Real, gamma::Real, mu::Real=0.0,
-                                    alpha::Real=0.0)
+function critical_culling_threshold(;
+        beta::Real, gamma::Real, mu::Real = 0.0,
+        alpha::Real = 0.0
+    )
     bf, gf, mf, af = Float64(beta), Float64(gamma), Float64(mu), Float64(alpha)
     (isfinite(bf) && bf > 0.0) ||
-        throw(TransmissionDomainError("beta must be finite and positive, got $beta";
-                                      parameter=:beta))
+        throw(
+        TransmissionDomainError(
+            "beta must be finite and positive, got $beta";
+            parameter = :beta
+        )
+    )
     (isfinite(gf) && gf >= 0.0 && isfinite(mf) && mf >= 0.0 && isfinite(af) && af >= 0.0) ||
-        throw(TransmissionDomainError("gamma, mu, and alpha must be finite and nonnegative";
-                                      parameter=:gamma))
+        throw(
+        TransmissionDomainError(
+            "gamma, mu, and alpha must be finite and nonnegative";
+            parameter = :gamma
+        )
+    )
     tot = gf + mf + af
     tot > 0.0 ||
-        throw(TransmissionDomainError("gamma + mu + alpha must be strictly positive";
-                                      parameter=:gamma))
+        throw(
+        TransmissionDomainError(
+            "gamma + mu + alpha must be strictly positive";
+            parameter = :gamma
+        )
+    )
     return tot / bf
 end
 
 function critical_culling_threshold(r0::Real, N::Real)
     rf, nf = Float64(r0), Float64(N)
     (isfinite(rf) && rf > 0.0) ||
-        throw(TransmissionDomainError("r0 must be finite and positive, got $r0";
-                                      parameter=:r0))
+        throw(
+        TransmissionDomainError(
+            "r0 must be finite and positive, got $r0";
+            parameter = :r0
+        )
+    )
     (isfinite(nf) && nf > 0.0) ||
-        throw(TransmissionDomainError("host density N must be finite and positive, got $N";
-                                      parameter=:N))
+        throw(
+        TransmissionDomainError(
+            "host density N must be finite and positive, got $N";
+            parameter = :N
+        )
+    )
     crit_N = nf / rf
     cull_frac = rf > 1.0 ? (1.0 - 1.0 / rf) : 0.0
-    return (; critical_density=crit_N, cull_fraction=cull_frac, r0=rf)
+    return (; critical_density = crit_N, cull_fraction = cull_frac, r0 = rf)
 end
