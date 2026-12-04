@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions · WildlifeEpidemiology.jl</title><meta name="title" content="Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions · WildlifeEpidemiology.jl"/><meta property="og:title" content="Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions · WildlifeEpidemiology.jl"/><meta property="twitter:title" content="Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions · WildlifeEpidemiology.jl"/><meta name="description" content="Documentation for WildlifeEpidemiology.jl."/><meta property="og:description" content="Documentation for WildlifeEpidemiology.jl."/><meta property="twitter:description" content="Documentation for WildlifeEpidemiology.jl."/><meta property="og:url" content="https://ecorecipes.github.io/WildlifeEpidemiology.jl/tutorials/03_ecology_cwd_prion_network_and_management_decisions/"/><meta property="twitter:url" content="https://ecorecipes.github.io/WildlifeEpidemiology.jl/tutorials/03_ecology_cwd_prion_network_and_management_decisions/"/><link rel="canonical" href="https://ecorecipes.github.io/WildlifeEpidemiology.jl/tutorials/03_ecology_cwd_prion_network_and_management_decisions/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">WildlifeEpidemiology.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Case Studies</span><ul><li><a class="tocitem" href="../01_ecology_multihost_ngm_and_dilution_effect/">Multi-Host Next-Generation Matrices, Dilution vs. Amplification, and Seasonal Floquet R0</a></li><li><a class="tocitem" href="../02_ecology_anderson_may_macroparasite_and_mordecai_thermal/">Anderson–May Macroparasite Regulation and Mordecai Climate-Driven Thermal R0(T)</a></li><li class="is-active"><a class="tocitem" href>Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions</a><ul class="internal"><li><a class="tocitem" href="#About-this-case-study"><span>About this case study</span></a></li><li><a class="tocitem" href="#Part-1:-Almberg-et-al.-(2011)-CWD-environmental-prion-dynamics-and-ResilienceCore"><span>Part 1: Almberg et al. (2011) CWD environmental-prion dynamics &amp; <code>ResilienceCore</code></span></a></li><li><a class="tocitem" href="#Part-2:-Contact-network-Gillespie-SSA-outbreaks-(Graphs.jl)"><span>Part 2: Contact-network Gillespie SSA outbreaks (<code>Graphs.jl</code>)</span></a></li><li><a class="tocitem" href="#Part-3:-Sentinel-surveillance-(EcologicalMonitoring)-and-management-decisions-(DecisionAnalysis)"><span>Part 3: Sentinel surveillance (<code>EcologicalMonitoring</code>) &amp; management decisions (<code>DecisionAnalysis</code>)</span></a></li><li><a class="tocitem" href="#References"><span>References</span></a></li></ul></li></ul></li><li><span class="tocitem">API Reference</span><ul><li><a class="tocitem" href="../../api/thermal_ngm/">Thermal Curves &amp; Next-Generation Matrices</a></li><li><a class="tocitem" href="../../api/multihost_macroparasite/">Multi-Host &amp; Macroparasite Dynamics</a></li><li><a class="tocitem" href="../../api/vector_prion_network/">Vector-Borne, CWD Prion, Coinfection &amp; Networks</a></li><li><a class="tocitem" href="../../api/interfaces_errors/">Management Actions, Extensions &amp; Exceptions</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Case Studies</a></li><li class="is-active"><a href>Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/WildlifeEpidemiology.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/WildlifeEpidemiology.jl/blob/main/docs/src/tutorials/03_ecology_cwd_prion_network_and_management_decisions.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Chronic-Wasting-Disease-Prion-Persistence,-Contact-Network-Outbreaks,-Sentinel-Surveillance,-and-Management-Decisions"><a class="docs-heading-anchor" href="#Chronic-Wasting-Disease-Prion-Persistence,-Contact-Network-Outbreaks,-Sentinel-Surveillance,-and-Management-Decisions">Chronic Wasting Disease Prion Persistence, Contact-Network Outbreaks, Sentinel Surveillance, and Management Decisions</a><a id="Chronic-Wasting-Disease-Prion-Persistence,-Contact-Network-Outbreaks,-Sentinel-Surveillance,-and-Management-Decisions-1"></a><a class="docs-heading-anchor-permalink" href="#Chronic-Wasting-Disease-Prion-Persistence,-Contact-Network-Outbreaks,-Sentinel-Surveillance,-and-Management-Decisions" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#about-this-case-study">About this case study</a></li><li><a href="#part-1-almberg-et-al-2011-cwd-environmental-prion-dynamics--resiliencecore">Part 1: Almberg et al. (2011) CWD environmental-prion dynamics &amp; <code>ResilienceCore</code></a></li><li><a href="#part-2-contact-network-gillespie-ssa-outbreaks-graphsjl">Part 2: Contact-network Gillespie SSA outbreaks (<code>Graphs.jl</code>)</a></li><li><a href="#part-3-sentinel-surveillance-ecologicalmonitoring--management-decisions-decisionanalysis">Part 3: Sentinel surveillance (<code>EcologicalMonitoring</code>) &amp; management decisions (<code>DecisionAnalysis</code>)</a></li><li><a href="#references">References</a></li></ul><h2 id="About-this-case-study"><a class="docs-heading-anchor" href="#About-this-case-study">About this case study</a><a id="About-this-case-study-1"></a><a class="docs-heading-anchor-permalink" href="#About-this-case-study" title="Permalink"></a></h2><p><strong>Chronic Wasting Disease (CWD)</strong> is a fatal, always-lethal transmissible spongiform encephalopathy of North American and European cervids (mule deer, white-tailed deer, elk, and moose). <strong>Miller et al. (2006)</strong> (<em>PLoS ONE</em> 1:e11) and <strong>Almberg et al. (2011)</strong> (<em>PLoS ONE</em> 6:e19896) demonstrated why CWD is notoriously difficult to eradicate: infected deer shed infectious prions throughout life <em>and</em> deposit a massive pulse of long-lived soil prions upon death (<code>τ_E ≈ 0.1–0.25 yr⁻¹</code>, half-life 3–7 years).</p><p>In this integrated case study we wire <code>WildlifeEpidemiology.jl</code> live into three companion packages of the <code>ecorecipes</code> ecosystem:</p><ol><li><strong>CWD prion persistence &amp; <code>ResilienceCore.jl</code></strong>: compare rapid  vs. slow soil-prion decay (<code>CWDPrionModel</code>), decompose  <span>$R_0 = R_{0,\text{direct}} + R_{0,\text{env}}$</span>, and linearise  baseline vs. controlled equilibria via <code>ResilienceCore.linearise</code>  and <code>derivation_ledger</code>.</li><li><strong>Contact-network Gillespie SSA outbreaks (<code>Graphs.jl</code>)</strong>: contrast  deterministic NIMFA mean-field ODEs against seeded stochastic  Gillespie SSA ensembles across clustered cervid social networks,  quantifying the spectral epidemic threshold  <span>$R_0^{\text{net}} = (\beta / \gamma) \lambda_{\max}(A)$</span>.</li><li><strong>Sentinel surveillance (<code>EcologicalMonitoring.jl</code>) &amp; management  decisions (<code>DecisionAnalysis.jl</code>)</strong>: build a Rogan–Gladen  imperfect-diagnostic hunter-harvest <code>ObservationChannel</code>  (<code>sentinel_surveillance_channel</code>), compute Bayesian  freedom-from-disease posteriors, and wrap <code>DiseaseManagementProblem</code>  into a <code>DecisionAnalysis.DecisionProblem</code> comparing non-selective  harvest, selective culling, carcass-removal biosecurity,  vaccination, and integrated management — together with exact  <strong>Expected Value of Sample Information (EVSI)</strong> for sentinel  testing!</li></ol><h2 id="Part-1:-Almberg-et-al.-(2011)-CWD-environmental-prion-dynamics-and-ResilienceCore"><a class="docs-heading-anchor" href="#Part-1:-Almberg-et-al.-(2011)-CWD-environmental-prion-dynamics-and-ResilienceCore">Part 1: Almberg et al. (2011) CWD environmental-prion dynamics &amp; <code>ResilienceCore</code></a><a id="Part-1:-Almberg-et-al.-(2011)-CWD-environmental-prion-dynamics-and-ResilienceCore-1"></a><a class="docs-heading-anchor-permalink" href="#Part-1:-Almberg-et-al.-(2011)-CWD-environmental-prion-dynamics-and-ResilienceCore" title="Permalink"></a></h2><p>We construct a cervid herd (<code>K = 1000</code>, <code>a = 0.45 yr⁻¹</code>, <code>μ = 0.15 yr⁻¹</code>, disease-free density <code>S* = 666.7</code>, CWD mortality <code>α = 0.55 yr⁻¹</code>) and compare three soil-prion persistence regimes (<code>τ_E ∈ {0.50, 0.15, 0.08} yr⁻¹</code>, corresponding to environmental prion half-lives of <code>1.4</code>, <code>4.6</code>, and <code>8.7</code> years):</p><pre><code class="language-julia hljs">using WildlifeEpidemiology
+using DecisionAnalysis
+using EcologicalMonitoring
+using Graphs
+using LinearAlgebra
+using Plots
+using Random
+using ResilienceCore
+using Statistics
+include(joinpath(&quot;..&quot;, &quot;_common.jl&quot;))
+
+tau_grid = [0.50, 0.15, 0.08]
+tau_labels = [&quot;Fast decay (t1/2 = 1.4 yr)&quot;, &quot;Intermediate (t1/2 = 4.6 yr)&quot;,
+              &quot;Persistent soil prions (t1/2 = 8.7 yr)&quot;]
+cwd_models = [CWDPrionModel(; tau_E=te) for te in tau_grid]
+cwd_sims = [simulate_cwd(m; tspan=(0.0, 40.0), dt=0.02) for m in cwd_models]
+
+rows_cwd = map(zip(tau_labels, tau_grid, cwd_models, cwd_sims)) do (lbl, te, m, sim)
+    ngm = cwd_ngm(m)
+    S_star = cwd_dfe(m)[1]
+    r0_dir = (m.beta_direct * S_star) / (m.mu + m.alpha)
+    r0_env = ngm.r0 - r0_dir
+    cj = ResilienceCore.linearise(m)
+    return [lbl, te, r0_dir, r0_env, ngm.r0, -ResilienceCore.resilience(cj),
+            sim.N[end], 100.0 * sim.prevalence[end]]
+end
+
+md_table([&quot;Soil-prion regime&quot;, &quot;τ_E (yr⁻¹)&quot;, &quot;R_0 direct&quot;, &quot;R_0 env&quot;, &quot;Total R_0&quot;,
+          &quot;DFE growth s(J)&quot;, &quot;Deer at yr 40&quot;, &quot;Prev. yr 40 (%)&quot;],
+         rows_cwd; digits=3)</code></pre><table><tr><th style="text-align: left">Soil-prion regime</th><th style="text-align: right">τ_E (yr⁻¹)</th><th style="text-align: right">R_0 direct</th><th style="text-align: right">R_0 env</th><th style="text-align: right">Total R_0</th><th style="text-align: right">DFE growth s(J)</th><th style="text-align: right">Deer at yr 40</th><th style="text-align: right">Prev. yr 40 (%)</th></tr><tr><td style="text-align: left">Fast decay (t1/2 = 1.4 yr)</td><td style="text-align: right">0.5</td><td style="text-align: right">0.476</td><td style="text-align: right">2.133</td><td style="text-align: right">2.61</td><td style="text-align: right">0.433</td><td style="text-align: right">353.809</td><td style="text-align: right">26.619</td></tr><tr><td style="text-align: left">Intermediate (t1/2 = 4.6 yr)</td><td style="text-align: right">0.15</td><td style="text-align: right">0.476</td><td style="text-align: right">7.111</td><td style="text-align: right">7.587</td><td style="text-align: right">0.613</td><td style="text-align: right">160.449</td><td style="text-align: right">35.66</td></tr><tr><td style="text-align: left">Persistent soil prions (t1/2 = 8.7 yr)</td><td style="text-align: right">0.08</td><td style="text-align: right">0.476</td><td style="text-align: right">13.333</td><td style="text-align: right">13.81</td><td style="text-align: right">0.653</td><td style="text-align: right">49.605</td><td style="text-align: right">41.919</td></tr></table><p>Notice the stark Almberg et al. (2011) mechanism: direct deer-to-deer transmission alone has <code>R_0,direct = 0.476 &lt; 1</code> (unable to sustain CWD by itself!). It is the long-lived environmental soil-prion reservoir (<code>R_0,env = 2.13</code> to <code>13.33</code>) that drives total <code>R_0</code> far above unity and depresses deer abundance over decades.</p><p>We can also attach a provenance audit ledger to our intermediate CWD model via <code>ResilienceCore.derivation_ledger</code>:</p><pre><code class="language-julia hljs">cwd_base = cwd_models[2]  # tau_E = 0.15 yr^-1 (t1/2 = 4.6 yr)
+led_cwd = ResilienceCore.derivation_ledger(cwd_base; name=:cwd_almberg_baseline)
+md_table([&quot;Ledger property&quot;, &quot;Value&quot;],
+         [[&quot;Ledger name&quot;, led_cwd.model_name],
+          [&quot;Events recorded&quot;, length(led_cwd.events)],
+          [&quot;DFE residual error bound&quot;, ResilienceCore.total_error_bound(led_cwd)],
+          [&quot;Baseline R_0&quot;, cwd_ngm(cwd_base).r0]];
+         digits=5)</code></pre><table><tr><th style="text-align: left">Ledger property</th><th style="text-align: right">Value</th></tr><tr><td style="text-align: left">Ledger name</td><td style="text-align: right"><code>cwd_almberg_baseline</code></td></tr><tr><td style="text-align: left">Events recorded</td><td style="text-align: right">1</td></tr><tr><td style="text-align: left">DFE residual error bound</td><td style="text-align: right">0</td></tr><tr><td style="text-align: left">Baseline R_0</td><td style="text-align: right">7.5873</td></tr></table><pre><code class="language-julia hljs">plt_cwd = Plots.plot(layout=(1, 2), size=(760, 340))
+cols = [:steelblue, :darkorange, :firebrick]
+for k in 1:3
+    Plots.plot!(plt_cwd[1], cwd_sims[k].times, cwd_sims[k].N; label=tau_labels[k],
+                color=cols[k], lw=2.5)
+    Plots.plot!(plt_cwd[2], cwd_sims[k].times, 100.0 .* cwd_sims[k].prevalence;
+                label=tau_labels[k], color=cols[k], lw=2.5)
+end
+Plots.xlabel!(plt_cwd[1], &quot;Time (years)&quot;)
+Plots.ylabel!(plt_cwd[1], &quot;Total deer density N(t)&quot;)
+Plots.title!(plt_cwd[1], &quot;Herd Decline Under Prion Persistence&quot;)
+Plots.xlabel!(plt_cwd[2], &quot;Time (years)&quot;)
+Plots.ylabel!(plt_cwd[2], &quot;CWD prevalence (%)&quot;)
+Plots.title!(plt_cwd[2], &quot;Endemic CWD Prevalence&quot;)
+png_figure(plt_cwd)</code></pre><p><img src="../03_ecology_cwd_prion_network_and_management_decisions_files/figure-commonmark/cell-4-output-1.png" alt/></p><h2 id="Part-2:-Contact-network-Gillespie-SSA-outbreaks-(Graphs.jl)"><a class="docs-heading-anchor" href="#Part-2:-Contact-network-Gillespie-SSA-outbreaks-(Graphs.jl)">Part 2: Contact-network Gillespie SSA outbreaks (<code>Graphs.jl</code>)</a><a id="Part-2:-Contact-network-Gillespie-SSA-outbreaks-(Graphs.jl)-1"></a><a class="docs-heading-anchor-permalink" href="#Part-2:-Contact-network-Gillespie-SSA-outbreaks-(Graphs.jl)" title="Permalink"></a></h2><p>Cervid social structure consists of tightly connected matrilineal family groups linked by dispersing males. We build a 24-node clustered cervid contact network (three 8-deer social groups joined by dispersal bridges), compute its exact spectral threshold <span>$R_0^{\text{net}} = (\beta / \gamma) \lambda_{\max}(A)$</span>, and compare deterministic NIMFA ODE trajectories against 80 seeded continuous-time Gillespie SSA realisations:</p><pre><code class="language-julia hljs"># Construct 24-node cervid social network: 3 dense 8-node family groups + dispersal bridges
+g_deer = SimpleGraph(24)
+for grp in 0:2
+    base = 8 * grp
+    for i in 1:8, j in (i + 1):8
+        if (i &lt;= 4 &amp;&amp; j &lt;= 4) || (abs(i - j) &lt;= 2) || (i == 1 &amp;&amp; j == 8)
+            add_edge!(g_deer, base + i, base + j)
+        end
+    end
+end
+# Dispersal bridges connecting the three social groups
+for (u, v) in ((4, 9), (8, 17), (12, 20), (16, 21))
+    add_edge!(g_deer, u, v)
+end
+
+net_base = NetworkEpidemicModel(g_deer; model_type=:SIR, beta=0.075, gamma=0.25,
+                                initial_infected=[1])
+net_bio = apply_action(net_base, BiosecurityAction(0.55))  # 55% contact reduction (fencing)
+
+thr_base = network_epidemic_threshold(net_base)
+thr_bio = network_epidemic_threshold(net_bio)
+
+ode_base = simulate_network_ode(net_base; tspan=(0.0, 25.0), dt=0.05)
+ode_bio = simulate_network_ode(net_bio; tspan=(0.0, 25.0), dt=0.05)
+
+ens_base = simulate_network_ssa_ensemble(net_base; n_replicates=80, tmax=25.0,
+                                         outbreak_fraction=0.2, rng=Xoshiro(2026))
+ens_bio = simulate_network_ssa_ensemble(net_bio; n_replicates=80, tmax=25.0,
+                                        outbreak_fraction=0.2, rng=Xoshiro(2026))
+
+md_table([&quot;Network scenario&quot;, &quot;λ_max(A)&quot;, &quot;⟨k²⟩ / ⟨k⟩&quot;, &quot;Spectral R_0&quot;,
+          &quot;SSA mean final size&quot;, &quot;Major outbreak prob.&quot;],
+         [[&quot;Baseline cervid social network&quot;, thr_base.spectral_radius,
+           thr_base.heterogeneity_ratio, thr_base.r0_spectral,
+           ens_base.mean_final_size, ens_base.outbreak_probability],
+          [&quot;Contact biosecurity (-55% β)&quot;, thr_bio.spectral_radius,
+           thr_bio.heterogeneity_ratio, thr_bio.r0_spectral,
+           ens_bio.mean_final_size, ens_bio.outbreak_probability]];
+         digits=3)</code></pre><table><tr><th style="text-align: left">Network scenario</th><th style="text-align: right">λ_max(A)</th><th style="text-align: right">⟨k²⟩ / ⟨k⟩</th><th style="text-align: right">Spectral R_0</th><th style="text-align: right">SSA mean final size</th><th style="text-align: right">Major outbreak prob.</th></tr><tr><td style="text-align: left">Baseline cervid social network</td><td style="text-align: right">4.332</td><td style="text-align: right">4.306</td><td style="text-align: right">1.299</td><td style="text-align: right">2.775</td><td style="text-align: right">0.188</td></tr><tr><td style="text-align: left">Contact biosecurity (-55% β)</td><td style="text-align: right">4.332</td><td style="text-align: right">4.306</td><td style="text-align: right">0.585</td><td style="text-align: right">1.575</td><td style="text-align: right">0.025</td></tr></table><pre><code class="language-julia hljs">plt_net = Plots.plot(layout=(1, 2), size=(760, 340))
+for r in 1:15
+    rep = ens_base.replicates[r]
+    Plots.plot!(plt_net[1], rep.times, rep.I_count; label=r == 1 ? &quot;SSA trajectories (n=15)&quot; : false,
+                color=:firebrick, alpha=0.28, lw=1.2)
+end
+Plots.plot!(plt_net[1], ode_base.times, ode_base.expected_infected;
+            label=&quot;NIMFA ODE E[I(t)]&quot;, color=:black, lw=2.5)
+Plots.xlabel!(plt_net[1], &quot;Time&quot;)
+Plots.ylabel!(plt_net[1], &quot;Infected deer&quot;)
+Plots.title!(plt_net[1], &quot;Baseline Network: SSA vs. NIMFA ODE&quot;)
+
+Plots.histogram!(plt_net[2], [r.final_size for r in ens_base.replicates];
+                 bins=0:2:24, alpha=0.65, color=:firebrick, label=&quot;Baseline (R_0=$(round(thr_base.r0_spectral; digits=2)))&quot;)
+Plots.histogram!(plt_net[2], [r.final_size for r in ens_bio.replicates];
+                 bins=0:2:24, alpha=0.65, color=:steelblue, label=&quot;Biosecurity (R_0=$(round(thr_bio.r0_spectral; digits=2)))&quot;)
+Plots.xlabel!(plt_net[2], &quot;Outbreak final size (deer out of 24)&quot;)
+Plots.ylabel!(plt_net[2], &quot;Replicates (out of 80)&quot;)
+Plots.title!(plt_net[2], &quot;Final-Size Distribution (80 SSA Runs)&quot;)
+png_figure(plt_net)</code></pre><p><img src="../03_ecology_cwd_prion_network_and_management_decisions_files/figure-commonmark/cell-6-output-1.png" alt/></p><p>Notice the classic stochastic network epidemiology phenomenon: even with <span>$R_0^{\text{net}} &gt; 1$</span>, early stochastic fade-out produces a bimodal final-size distribution (minor sparks vs. major multi-group epidemics), whereas NIMFA ODEs provide an analytical upper bound on expected prevalence; reducing contact transmission by 55% collapses the major-outbreak probability sharply.</p><h2 id="Part-3:-Sentinel-surveillance-(EcologicalMonitoring)-and-management-decisions-(DecisionAnalysis)"><a class="docs-heading-anchor" href="#Part-3:-Sentinel-surveillance-(EcologicalMonitoring)-and-management-decisions-(DecisionAnalysis)">Part 3: Sentinel surveillance (<code>EcologicalMonitoring</code>) &amp; management decisions (<code>DecisionAnalysis</code>)</a><a id="Part-3:-Sentinel-surveillance-(EcologicalMonitoring)-and-management-decisions-(DecisionAnalysis)-1"></a><a class="docs-heading-anchor-permalink" href="#Part-3:-Sentinel-surveillance-(EcologicalMonitoring)-and-management-decisions-(DecisionAnalysis)" title="Permalink"></a></h2><p>A wildlife agency faces three uncertain CWD states of nature in a management unit:</p><ul><li><code>:absent</code> (0% prevalence, prior <code>0.50</code>),</li><li><code>:early_incursion</code> (2.5% prevalence, <code>I0 = 16</code>, <code>E0 = 4</code>, prior <code>0.30</code>), and</li><li><code>:endemic</code> (15% prevalence, <code>I0 = 100</code>, <code>E0 = 45</code>, prior <code>0.20</code>).</li></ul><p>Before committing to a 25-year control programme, the agency can run hunter-harvest sentinel testing (<code>sensitivity = 0.85</code>, <code>specificity = 0.995</code>) on <code>n ∈ {10, 25, 50, 100}</code> deer. We build the exact <code>EcologicalMonitoring.ObservationChannel</code> via <code>sentinel_surveillance_channel</code>, evaluate Bayesian freedom-from-disease posteriors, and solve the full <code>DecisionAnalysis.DecisionProblem</code> (including exact EVPI and EVSI):</p><pre><code class="language-julia hljs">prior_cwd = [0.50, 0.30, 0.20]
+prev_states = (; absent=0.0, early_incursion=0.025, endemic=0.15)
+
+# Evaluate sentinel channels across sample sizes
+n_grid = [10, 25, 50, 100]
+channels = [sentinel_surveillance_channel(prev_states; n_sampled=n,
+                                          sensitivity=0.85, specificity=0.995)
+            for n in n_grid]
+
+# Build CWD DiseaseManagementProblem -&gt; DecisionAnalysis.DecisionProblem
+cwd_actions = [
+    :bau =&gt; no_intervention,
+    :nonselective_harvest =&gt; CullingAction(0.20; selective=false),
+    :selective_cull =&gt; CullingAction(0.50; selective=true, bycatch_rate=0.02),
+    :carcass_biosecurity =&gt; BiosecurityAction(0.85),
+    :vaccination =&gt; VaccinationAction(0.18),
+    :integrated =&gt; CompositeDiseaseAction(:integrated,
+                                          [CullingAction(0.40; selective=true, bycatch_rate=0.01),
+                                           BiosecurityAction(0.85)]),
+]
+cwd_scenarios = [
+    :absent =&gt; (; I0=0.0, E0=0.0),
+    :early_incursion =&gt; (; I0=16.0, E0=4.0),
+    :endemic =&gt; (; I0=100.0, E0=45.0),
+]
+# Programme costs measured in equivalent healthy-deer units over the 25-year horizon
+action_costs = Dict(
+    :bau =&gt; 0.0,
+    :nonselective_harvest =&gt; 15.0,
+    :selective_cull =&gt; 55.0,
+    :carcass_biosecurity =&gt; 35.0,
+    :vaccination =&gt; 70.0,
+    :integrated =&gt; 85.0,
+)
+
+mgmt_prob = DiseaseManagementProblem(cwd_base, cwd_actions, cwd_scenarios;
+                                     weights=prior_cwd, tspan=(0.0, 25.0), dt=0.05,
+                                     action_costs=action_costs,
+                                     utility=:final_healthy)
+dp = disease_decision_problem(mgmt_prob; baseline=:bau)
+
+labelled_table(&quot;Action / Scenario&quot;, DecisionAnalysis.action_labels(dp.payoff),
+               DecisionAnalysis.state_labels(dp.payoff), dp.payoff.Q; digits=1)</code></pre><table><tr><th style="text-align: left">Action / Scenario</th><th style="text-align: right"><code>absent</code></th><th style="text-align: right"><code>early_incursion</code></th><th style="text-align: right"><code>endemic</code></th></tr><tr><td style="text-align: left"><code>bau</code></td><td style="text-align: right">666.7</td><td style="text-align: right">55.1</td><td style="text-align: right">65.4</td></tr><tr><td style="text-align: left"><code>nonselective_harvest</code></td><td style="text-align: right">220</td><td style="text-align: right">49.6</td><td style="text-align: right">23.3</td></tr><tr><td style="text-align: left"><code>selective_cull</code></td><td style="text-align: right">567.3</td><td style="text-align: right">39.7</td><td style="text-align: right">64.2</td></tr><tr><td style="text-align: left"><code>carcass_biosecurity</code></td><td style="text-align: right">631.7</td><td style="text-align: right">174.2</td><td style="text-align: right">165.3</td></tr><tr><td style="text-align: left"><code>vaccination</code></td><td style="text-align: right">596.7</td><td style="text-align: right">161.2</td><td style="text-align: right">119.7</td></tr><tr><td style="text-align: left"><code>integrated</code></td><td style="text-align: right">559.5</td><td style="text-align: right">355</td><td style="text-align: right">248.8</td></tr></table><pre><code class="language-julia hljs">res_eu = DecisionAnalysis.decide(dp, DecisionAnalysis.MaxExpectedUtility())
+res_mm = DecisionAnalysis.decide(dp, DecisionAnalysis.Maximin())
+res_mr = DecisionAnalysis.decide(dp, DecisionAnalysis.MinimaxRegret())
+v_evpi = DecisionAnalysis.evpi(dp)
+
+chosen_score(res) = res.scores[findfirst(==(DecisionAnalysis.first_choice(res)), res.actions)]
+
+md_table([&quot;Decision rule&quot;, &quot;Recommended action&quot;, &quot;Rule value / score&quot;],
+         [[&quot;MaxExpectedUtility&quot;, DecisionAnalysis.first_choice(res_eu), chosen_score(res_eu)],
+          [&quot;Maximin (worst-case)&quot;, DecisionAnalysis.first_choice(res_mm), chosen_score(res_mm)],
+          [&quot;MinimaxRegret&quot;, DecisionAnalysis.first_choice(res_mr), chosen_score(res_mr)],
+          [&quot;EVPI (upper bound on info)&quot;, :perfect_info, v_evpi]];
+         digits=2)</code></pre><table><tr><th style="text-align: left">Decision rule</th><th style="text-align: right">Recommended action</th><th style="text-align: right">Rule value / score</th></tr><tr><td style="text-align: left">MaxExpectedUtility</td><td style="text-align: right"><code>integrated</code></td><td style="text-align: right">435.98</td></tr><tr><td style="text-align: left">Maximin (worst-case)</td><td style="text-align: right"><code>integrated</code></td><td style="text-align: right">248.8</td></tr><tr><td style="text-align: left">MinimaxRegret</td><td style="text-align: right"><code>integrated</code></td><td style="text-align: right">107.21</td></tr><tr><td style="text-align: left">EVPI (upper bound on info)</td><td style="text-align: right"><code>perfect_info</code></td><td style="text-align: right">53.6</td></tr></table><p>Now we wire each sentinel <code>ObservationChannel</code> directly into <code>DecisionAnalysis.Experiment</code> (at a per-sample laboratory testing cost of <code>0.35</code> healthy-deer-equivalent units per deer) to compute exact Bayesian freedom-from-disease posteriors, Shannon mutual information, <strong>EVSI</strong>, and <strong>Expected Net Benefit of Sampling (ENBS = EVSI − cost)</strong>:</p><pre><code class="language-julia hljs">cost_per_sample = 0.35
+rows_surv = map(zip(n_grid, channels)) do (n, ch)
+    post_neg = EcologicalMonitoring.posterior_belief(prior_cwd, ch, :none_detected)
+    mi_bits = EcologicalMonitoring.shannon_mutual_information(prior_cwd, ch)
+    exp_n = DecisionAnalysis.Experiment(ch; cost=cost_per_sample * n)
+    v_evsi = DecisionAnalysis.evsi(dp, exp_n)
+    v_enbs = DecisionAnalysis.enbs(dp, exp_n)
+    return [n, ch.likelihood[2, 2], post_neg[1], mi_bits, v_evsi, cost_per_sample * n, v_enbs]
+end
+
+md_table([&quot;Sentinel n&quot;, &quot;P(det given early)&quot;, &quot;P(absent given 0 pos.)&quot;, &quot;I(Θ; Y) bits&quot;,
+          &quot;EVSI&quot;, &quot;Survey cost&quot;, &quot;ENBS&quot;],
+         rows_surv; digits=3)</code></pre><table><tr><th style="text-align: left">Sentinel n</th><th style="text-align: right">P(det given early)</th><th style="text-align: right">P(absent given 0 pos.)</th><th style="text-align: right">I(Θ; Y) bits</th><th style="text-align: right">EVSI</th><th style="text-align: right">Survey cost</th><th style="text-align: right">ENBS</th></tr><tr><td style="text-align: left">10</td><td style="text-align: right">0.233</td><td style="text-align: right">0.63</td><td style="text-align: right">0.268</td><td style="text-align: right">0</td><td style="text-align: right">3.5</td><td style="text-align: right">-3.5</td></tr><tr><td style="text-align: left">25</td><td style="text-align: right">0.484</td><td style="text-align: right">0.733</td><td style="text-align: right">0.371</td><td style="text-align: right">3.393</td><td style="text-align: right">8.75</td><td style="text-align: right">-5.357</td></tr><tr><td style="text-align: left">50</td><td style="text-align: right">0.734</td><td style="text-align: right">0.829</td><td style="text-align: right">0.363</td><td style="text-align: right">17.743</td><td style="text-align: right">17.5</td><td style="text-align: right">0.243</td></tr><tr><td style="text-align: left">100</td><td style="text-align: right">0.929</td><td style="text-align: right">0.934</td><td style="text-align: right">0.314</td><td style="text-align: right">26.098</td><td style="text-align: right">35</td><td style="text-align: right">-8.902</td></tr></table><pre><code class="language-julia hljs">n_fine = collect(5:5:120)
+evsi_vals = Float64[]
+enbs_vals = Float64[]
+pfree_vals = Float64[]
+for n in n_fine
+    ch_n = sentinel_surveillance_channel(prev_states; n_sampled=n,
+                                         sensitivity=0.85, specificity=0.995)
+    exp_n = DecisionAnalysis.Experiment(ch_n; cost=cost_per_sample * n)
+    push!(evsi_vals, DecisionAnalysis.evsi(dp, exp_n))
+    push!(enbs_vals, DecisionAnalysis.enbs(dp, exp_n))
+    push!(pfree_vals, EcologicalMonitoring.posterior_belief(prior_cwd, ch_n, :none_detected)[1])
+end
+
+plt_voi = Plots.plot(layout=(1, 2), size=(760, 340))
+Plots.plot!(plt_voi[1], n_fine, evsi_vals; label=&quot;EVSI(n)&quot;, color=:steelblue, lw=2.5)
+Plots.plot!(plt_voi[1], n_fine, enbs_vals; label=&quot;ENBS(n) = EVSI - cost&quot;,
+            color=:forestgreen, lw=2.5)
+Plots.hline!(plt_voi[1], [v_evpi]; label=&quot;EVPI = $(round(v_evpi; digits=1))&quot;,
+             color=:black, ls=:dot, lw=1.2)
+Plots.hline!(plt_voi[1], [0.0]; label=false, color=:gray, ls=:dash, lw=1.0)
+Plots.xlabel!(plt_voi[1], &quot;Hunter-harvest sentinel sample size n&quot;)
+Plots.ylabel!(plt_voi[1], &quot;Value (healthy-deer equivalents)&quot;)
+Plots.title!(plt_voi[1], &quot;Surveillance Value of Information&quot;)
+
+Plots.plot!(plt_voi[2], n_fine, pfree_vals; label=&quot;P(absent | 0 positive)&quot;,
+            color=:darkorange, lw=2.5)
+Plots.hline!(plt_voi[2], [prior_cwd[1]]; label=&quot;Prior P(absent) = 0.50&quot;,
+             color=:gray, ls=:dash, lw=1.2)
+Plots.xlabel!(plt_voi[2], &quot;Hunter-harvest sentinel sample size n&quot;)
+Plots.ylabel!(plt_voi[2], &quot;Posterior probability of freedom&quot;)
+Plots.title!(plt_voi[2], &quot;Bayesian Freedom-from-Disease&quot;)
+png_figure(plt_voi)</code></pre><p><img src="../03_ecology_cwd_prion_network_and_management_decisions_files/figure-commonmark/cell-10-output-1.png" alt/></p><p>This end-to-end pipeline demonstrates the complete wildlife disease management loop: mechanistic CWD prion dynamics (<code>WildlifeEpidemiology</code>) → equilibrium stability &amp; audit (<code>ResilienceCore</code>) → imperfect-diagnostic sentinel observation channel (<code>EcologicalMonitoring</code>) → value-of-information optimal sample sizing and intervention selection (<code>DecisionAnalysis</code>), showing that an intermediate sentinel survey achieves a strictly positive ENBS before deploying costly integrated culling and carcass biosecurity.</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><ul><li>Almberg, E. S., Cross, P. C., Johnson, C. J., Heisey, D. M. &amp; Richards, B. J. (2011). Modeling routes of chronic wasting disease transmission: environmental prion persistence promotes deer population decline and extinction. <em>PLoS ONE</em>, 6(5), e19896.</li><li>Martin, P. A. J., Cameron, A. R. &amp; Greiner, M. (2007). Demonstrating freedom from disease using multiple complex data sources 1: a new methodology based on scenario trees. <em>Preventive Veterinary Medicine</em>, 79(2–4), 71–97.</li><li>Miller, M. W., Hobbs, N. T. &amp; Tavener, S. J. (2006). Dynamics of prion disease transmission in mule deer. <em>Ecological Applications</em>, 16(6), 2208–2214.</li><li>Rogan, W. J. &amp; Gladen, B. (1978). Estimating prevalence from the results of a screening test. <em>American Journal of Epidemiology</em>, 107(1), 71–76.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../02_ecology_anderson_may_macroparasite_and_mordecai_thermal/">« Anderson–May Macroparasite Regulation and Mordecai Climate-Driven Thermal R0(T)</a><a class="docs-footer-nextpage" href="../../api/thermal_ngm/">Thermal Curves &amp; Next-Generation Matrices »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 4 December 2026 20:31">Friday 4 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
