@@ -22,13 +22,34 @@ function _check_epi_equilibrium(
     return nothing
 end
 
+function _central_fd_jacobian(f, x::Vector{Float64}, fd_eps::Float64)
+    (isfinite(fd_eps) && fd_eps > 0.0) ||
+        throw(ArgumentError("fd_eps must be positive and finite, got $fd_eps"))
+    n = length(x)
+    J = Matrix{Float64}(undef, n, n)
+    x_work = copy(x)
+    for j in 1:n
+        h = fd_eps * max(1.0, abs(x[j]))
+        x_work[j] = x[j] + h
+        fp = Float64.(f(x_work))
+        x_work[j] = x[j] - h
+        fm = Float64.(f(x_work))
+        x_work[j] = x[j]
+        for i in 1:n
+            J[i, j] = (fp[i] - fm[i]) / (2.0 * h)
+        end
+    end
+    return J
+end
+
 function ResilienceCore.linearise(
         model::MultiHostEnvModel,
         u::Union{Nothing, AbstractVector{<:Real}} = nothing;
         t::Real = 0.0,
         tol::Real = 1.0e-7,
         check::Bool = true,
-        equilibrium::Union{Nothing, AbstractVector{<:Real}} = nothing
+        equilibrium::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        fd_eps::Union{Nothing, Real} = nothing
     )
     u_vec = u === nothing ? multihost_dfe(model) : Float64.(u)
     tf = Float64(t)
@@ -36,9 +57,13 @@ function ResilienceCore.linearise(
         res = Float64.(multihost_rhs(model, u_vec, tf))
         _check_epi_equilibrium(res, u_vec, Float64(tol), "MultiHostEnvModel")
     end
-    J = ForwardDiff.jacobian(x -> multihost_rhs(model, x, tf), u_vec)
+    J = if fd_eps === nothing
+        Matrix{Float64}(ForwardDiff.jacobian(x -> multihost_rhs(model, x, tf), u_vec))
+    else
+        _central_fd_jacobian(x -> multihost_rhs(model, x, tf), u_vec, Float64(fd_eps))
+    end
     eq = equilibrium === nothing ? u_vec : Float64.(equilibrium)
-    return ContinuousJacobian(Matrix{Float64}(J), eq)
+    return ContinuousJacobian(J, eq)
 end
 
 function ResilienceCore.linearise(

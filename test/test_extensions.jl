@@ -21,6 +21,62 @@
         cj_sup = ResilienceCore.linearise(mh_sup)
         @test !ResilienceCore.isstable(cj_sup)
 
+        # Direct central finite-difference linearise(model, u_eq; t, fd_eps) vs AD & analytical DFE Jacobian
+        dfe_sub = multihost_dfe(mh_sub)
+        cj_sub_fd = ResilienceCore.linearise(mh_sub, dfe_sub; t = 0.0, fd_eps = 1.0e-6)
+        @test cj_sub_fd isa ResilienceCore.ContinuousJacobian
+        @test ResilienceCore.operator(cj_sub_fd) ≈ ResilienceCore.operator(cj_sub) atol = 1.0e-8
+        @test ResilienceCore.isstable(cj_sub_fd)
+        @test ResilienceCore.resilience(cj_sub_fd) ≈ ResilienceCore.resilience(cj_sub) atol = 1.0e-8
+        @test ResilienceCore.reactivity(cj_sub_fd) ≈ ResilienceCore.reactivity(cj_sub) atol = 1.0e-8
+
+        # Exact analytical DFE Jacobian check: infected subblock [I1, I2, W] == F - V, demographic diag == -mu
+        ngm_sub = multihost_ngm(mh_sub)
+        J_sub = ResilienceCore.operator(cj_sub)
+        J_sub_fd = ResilienceCore.operator(cj_sub_fd)
+        inf_idx = [3, 4, 7]
+        @test J_sub[inf_idx, inf_idx] ≈ ngm_sub.F - ngm_sub.V atol = 1.0e-12
+        @test J_sub_fd[inf_idx, inf_idx] ≈ ngm_sub.F - ngm_sub.V atol = 1.0e-8
+        @test J_sub[1, 1] ≈ -0.02 atol = 1.0e-12
+        @test J_sub[2, 2] ≈ -0.02 atol = 1.0e-12
+        @test J_sub[5, 5] ≈ -0.02 atol = 1.0e-12
+        @test J_sub[6, 6] ≈ -0.02 atol = 1.0e-12
+
+        # R0 < 1 <=> max Re(lambda(J)) < 0 across subcritical and supercritical sweep (AD and FD)
+        for scale in (0.3, 0.7, 0.95, 1.05, 1.5, 2.2)
+            mh_s = MultiHostEnvModel(;
+                beta = scale .* [0.0025 0.0004; 0.0004 0.0012],
+                gamma = [0.25, 0.25], mu = [0.02, 0.02], N0 = [100.0, 50.0],
+                shedding = [0.08, 0.04], env_transmission = [0.0001, 0.00005],
+                env_decay = 0.5
+            )
+            r0_s = multihost_ngm(mh_s).r0
+            u_dfe = multihost_dfe(mh_s)
+            cj_ad = ResilienceCore.linearise(mh_s, u_dfe)
+            cj_fd = ResilienceCore.linearise(mh_s, u_dfe; fd_eps = 1.0e-6)
+            max_re_ad = maximum(real, eigvals(ResilienceCore.operator(cj_ad)))
+            max_re_fd = maximum(real, eigvals(ResilienceCore.operator(cj_fd)))
+            @test max_re_fd ≈ max_re_ad atol = 1.0e-8
+            @test (r0_s < 1.0) == (max_re_ad < 0.0)
+            @test (r0_s < 1.0) == (max_re_fd < 0.0)
+            @test ResilienceCore.isstable(cj_fd) == (r0_s < 1.0)
+        end
+
+        # Time-varying forcing evaluated at explicit t
+        mh_seas = MultiHostEnvModel(;
+            beta = 0.002, gamma = 0.3, mu = 0.02, N0 = 100.0,
+            beta_fn = t -> 0.002 * (1.0 + 0.8 * cos(2 * pi * t))
+        )
+        dfe_seas = multihost_dfe(mh_seas)
+        cj_t0 = ResilienceCore.linearise(mh_seas, dfe_seas; t = 0.0, fd_eps = 1.0e-6)
+        cj_t05 = ResilienceCore.linearise(mh_seas, dfe_seas; t = 0.5, fd_eps = 1.0e-6)
+        @test !ResilienceCore.isstable(cj_t0)   # peak season R0 > 1
+        @test ResilienceCore.isstable(cj_t05)   # trough season R0 < 1
+        @test_throws ArgumentError ResilienceCore.linearise(mh_sub, dfe_sub; fd_eps = -1.0e-6)
+        @test_throws ArgumentError ResilienceCore.linearise(
+            mh_sub, dfe_sub .+ 5.0; fd_eps = 1.0e-6, check = true
+        )
+
         # 2. AndersonMayMacroparasiteModel at endemic equilibrium
         am = AndersonMayMacroparasiteModel(;
             a = 1.5, b = 0.5, alpha = 0.02, delta = 0.0,

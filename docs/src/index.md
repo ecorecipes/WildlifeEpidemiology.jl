@@ -43,7 +43,8 @@ compartmental ODEs and an exact seeded continuous-time Gillespie stochastic simu
 algorithm (SSA) for network epidemics. Optional weak-dependency extensions integrate
 seamlessly with:
 
-- `ResilienceCore.jl`: `ResilienceCore.linearise` via `ForwardDiff.jacobian` on
+- `ResilienceCore.jl`: `ResilienceCore.linearise` via `ForwardDiff.jacobian` (or optional
+  central finite differences `fd_eps` on [`MultiHostEnvModel`](@ref)) on
   [`MultiHostEnvModel`](@ref), [`AndersonMayMacroparasiteModel`](@ref),
   [`RossMacdonaldModel`](@ref), [`CWDPrionModel`](@ref), and [`CoinfectionModel`](@ref),
   plus `derivation_events` and `derivation_ledger`.
