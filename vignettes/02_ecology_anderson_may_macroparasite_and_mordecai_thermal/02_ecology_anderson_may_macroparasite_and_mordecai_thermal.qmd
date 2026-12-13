@@ -12,8 +12,8 @@ heterogeneity across individuals and across temperature shapes host–pathogen d
 
 1. **Macroparasite aggregation and host regulation** — **Anderson & May (1978)** (*Journal
    of Animal Ecology* 47:219–247) and **Dobson & Hudson (1992)** (*Journal of Animal
-   Ecology* 61:487–498) — demonstrated that helminth burdens follow highly overdispersed
-   negative-binomial distributions parameterised by clumping parameter $k > 0$. Strong
+   Ecology* 61:487–498) — assumed, following empirical evidence such as Crofton (1971),
+   that helminth burdens follow overdispersed negative-binomial distributions parameterised by clumping parameter $k > 0$, and showed how aggregation governs host–parasite regulation and stability. Strong
    aggregation (small $k$) concentrates parasite-induced host mortality in a tiny fraction
    of heavily infected hosts, stabilising host–parasite coexistence when $k$ is moderate
    yet preventing parasites from regulating exponentially growing hosts altogether when
