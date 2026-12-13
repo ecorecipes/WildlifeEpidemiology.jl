@@ -53,7 +53,7 @@ Provides:
 module WildlifeEpidemiology
 
 using Distributions: NegativeBinomial
-using EcologicalInterfaces: AbstractEcologicalAction, NoIntervention, no_intervention
+using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction, NoIntervention, no_intervention
 import EcologicalInterfaces: apply_action, draw_weights, final_abundance, outcome,
     parameter_draws, simulate, species_trajectory, with_parameters
 using ForwardDiff: ForwardDiff

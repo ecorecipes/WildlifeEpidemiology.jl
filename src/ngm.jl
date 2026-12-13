@@ -19,14 +19,14 @@ Fields:
 - `elasticity::Matrix{Float64}`: exact NGM elasticity matrix `E[i, j] = (K[i, j] / R_0) * v[i] * w[j]`.
 - `names::Vector{Symbol}`: infected compartment labels.
 """
-struct NextGenerationMatrix
-    F::Matrix{Float64}
-    V::Matrix{Float64}
-    K::Matrix{Float64}
-    r0::Float64
-    dominant_eigenvector::Vector{Float64}
-    left_eigenvector::Vector{Float64}
-    elasticity::Matrix{Float64}
+struct NextGenerationMatrix{T <: Real}
+    F::Matrix{T}
+    V::Matrix{T}
+    K::Matrix{T}
+    r0::T
+    dominant_eigenvector::Vector{T}
+    left_eigenvector::Vector{T}
+    elasticity::Matrix{T}
     names::Vector{Symbol}
 end
 
@@ -38,6 +38,9 @@ Compute the exact Next-Generation Matrix `K = F * V⁻¹`, basic reproduction nu
 `R_0 = ρ(K)`, Perron eigenvectors, and NGM elasticity matrix from a valid positive-cone
 splitting `(F, V)` where `F >= 0` and `V` is nonsingular with `V⁻¹ >= 0` (Diekmann,
 Heesterbeek & Roberts 2010; van den Driessche & Watmough 2002).
+
+Delegates to `EcologicalInterfaces.next_generation`, preserving generic element types
+(e.g., `ForwardDiff.Dual`, `BigFloat`).
 
 Throws [`TransmissionDomainError`](@ref) if `F` has negative entries, `V` is singular, or
 `V⁻¹` has negative entries.
@@ -61,57 +64,25 @@ function next_generation_matrix(
             parameter = :V
         )
     )
-    Fm = Matrix{Float64}(F)
-    Vm = Matrix{Float64}(V)
-    all(isfinite, Fm) ||
-        throw(TransmissionDomainError("F must contain only finite entries"; parameter = :F))
-    all(isfinite, Vm) ||
-        throw(TransmissionDomainError("V must contain only finite entries"; parameter = :V))
-    minimum(Fm) >= -1.0e-13 ||
-        throw(
-        TransmissionDomainError(
-            "F must be entrywise nonnegative, got minimum $(minimum(Fm))";
-            parameter = :F
-        )
-    )
-    Fm = max.(Fm, 0.0)
-
-    fac = lu(Vm; check = false)
-    issuccess(fac) ||
-        throw(
-        TransmissionDomainError(
-            "transition/removal matrix V is singular";
-            parameter = :V
-        )
-    )
-    Vinv = inv(fac)
-    minimum(Vinv) >= -1.0e-11 ||
-        throw(
-        TransmissionDomainError(
-            "V is not inverse-positive (min(V⁻¹) = $(minimum(Vinv)) < 0)";
-            parameter = :V
-        )
-    )
-    Vinv_clean = [abs(x) < 1.0e-14 && x < 0.0 ? 0.0 : x for x in Vinv]
-    K = Fm * Vinv_clean
-    K = [abs(x) < 1.0e-15 && x < 0.0 ? 0.0 : x for x in K]
-
-    r0, w, v = _perron_vectors(K)
-    elast = zeros(Float64, n, n)
-    if r0 > 0.0
-        for i in 1:n, j in 1:n
-            elast[i, j] = (K[i, j] / r0) * v[i] * w[j]
+    res = try
+        EcologicalInterfaces.next_generation(F, V; check = true, names = names, tol = 1.0e-13)
+    catch err
+        if err isa ArgumentError
+            param = occursin("F ", err.msg) ? :F : :V
+            throw(TransmissionDomainError(err.msg; parameter = param))
         end
+        rethrow()
     end
-
-    nms = if names === nothing
-        Symbol[Symbol("inf_", i) for i in 1:n]
-    else
-        length(names) == n ||
-            throw(DimensionMismatch("names length $(length(names)) does not match NGM dimension $n"))
-        Symbol[Symbol(x) for x in names]
-    end
-    return NextGenerationMatrix(Fm, Vm, K, r0, w, v, elast, nms)
+    return NextGenerationMatrix(
+        res.F,
+        res.V,
+        res.K,
+        res.r0,
+        res.dominant_eigenvector,
+        res.left_eigenvector,
+        res.elasticity,
+        res.names
+    )
 end
 
 """

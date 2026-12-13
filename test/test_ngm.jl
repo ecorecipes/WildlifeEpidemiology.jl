@@ -103,4 +103,14 @@
             efficacy = 0.0
         )
     end
+
+    @testset "AD through shared next_generation_matrix (ORG-014, 060, 064)" begin
+        sigma, gamma, mu = 0.2, 0.15, 0.02
+        V_seir = [sigma + mu 0.0; -sigma gamma + mu]
+        dR0 = ForwardDiff.derivative(
+            b -> next_generation_matrix([0.0 b; 0.0 0.0], V_seir).r0,
+            0.8
+        )
+        @test isapprox(dR0, sigma / ((sigma + mu) * (gamma + mu)); rtol = 1.0e-10)
+    end
 end
