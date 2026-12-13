@@ -9,6 +9,26 @@
         r0_exp = ross_macdonald_r0(rm; eip_mode = :exponential)
         ngm_rm = ross_macdonald_ngm(rm)
         @test ngm_rm.r0 ≈ r0_exp.r0_ngm atol = 1.0e-12
+        # WildlifeEpidemiology-001: bipartite/imprimitive Ross-Macdonald NGM must select +R0
+        # Perron eigenpair (nonnegative eigenvector, elasticities summing to +1, not -1)
+        @test minimum(ngm_rm.dominant_eigenvector) >= -1.0e-12
+        @test sum(ngm_rm.elasticity) ≈ 1.0 atol = 1.0e-10
+        rng_rm = Xoshiro(2026)
+        for _ in 1:40
+            rm_rand = RossMacdonaldModel(;
+                a = 0.1 + 0.5 * rand(rng_rm),
+                b = [0.2 + 0.6 * rand(rng_rm)],
+                c = [0.2 + 0.6 * rand(rng_rm)],
+                r = [0.02 + 0.15 * rand(rng_rm)],
+                mu_v = 0.05 + 0.15 * rand(rng_rm),
+                nu_v = 0.05 + 0.2 * rand(rng_rm),
+                M = 1.0 + 10.0 * rand(rng_rm),
+                H = [0.5 + 3.0 * rand(rng_rm)],
+            )
+            ngm_r = ross_macdonald_ngm(rm_rand)
+            @test minimum(ngm_r.dominant_eigenvector) >= -1.0e-12
+            @test sum(ngm_r.elasticity) ≈ 1.0 atol = 1.0e-10
+        end
         @test vectorial_capacity(rm; eip_mode = :fixed) <
             vectorial_capacity(rm; eip_mode = :exponential)
 

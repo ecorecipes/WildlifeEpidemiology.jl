@@ -206,13 +206,11 @@ function _perron_vectors(K::Matrix{Float64})
     n = size(K, 1)
     n == 0 && return 0.0, Float64[], Float64[]
     F = eigen(K)
-    mags = abs.(F.values)
-    idx = argmax(mags)
-    r0 = real(F.values[idx])
-    if r0 < 0.0 && abs(F.values[idx]) > 1.0e-14
-        r0 = abs(F.values[idx])
-    end
-    r0 = max(0.0, r0)
+    # For a nonnegative matrix (including imprimitive/bipartite NGMs such as Ross-Macdonald
+    # where -R0 and +R0 tie in modulus), the Perron-Frobenius root is the real nonnegative
+    # eigenvalue with maximal real part (not arbitrary argmax(abs)).
+    idx = argmax(real.(F.values))
+    r0 = max(0.0, real(F.values[idx]))
     w_raw = real.(F.vectors[:, idx])
     if sum(w_raw) < 0.0
         w_raw = -w_raw
@@ -226,9 +224,9 @@ function _perron_vectors(K::Matrix{Float64})
         w = fill(1.0 / n, n)
     end
 
-    # Left Perron eigenvector from transpose K'
+    # Left Perron eigenvector from transpose K' using the matching Perron root
     Ft = eigen(Matrix{Float64}(K'))
-    idx_t = argmax(abs.(Ft.values))
+    idx_t = argmax(real.(Ft.values))
     v_raw = real.(Ft.vectors[:, idx_t])
     if dot(v_raw, w) < 0.0
         v_raw = -v_raw
