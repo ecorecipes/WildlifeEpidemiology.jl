@@ -19,19 +19,20 @@ shapes host–pathogen dynamics:
 
 1.  **Macroparasite aggregation and host regulation** — **Anderson & May
     (1978)** (*Journal of Animal Ecology* 47:219–247) and **Dobson &
-    Hudson (1992)** (*Journal of Animal Ecology* 61:487–498) —
-    demonstrated that helminth burdens follow highly overdispersed
-    negative-binomial distributions parameterised by clumping parameter
-    $k > 0$. Strong aggregation (small $k$) concentrates
-    parasite-induced host mortality in a tiny fraction of heavily
-    infected hosts, stabilising host–parasite coexistence when $k$ is
-    moderate yet preventing parasites from regulating exponentially
-    growing hosts altogether when clumping $(k + 1) / k$ exceeds the
-    parasite’s net reproductive margin. Adding parasite-induced
-    fecundity reduction $\delta > 0$ (as in *Trichostrongylus tenuis* in
-    Scottish red grouse) erodes the stability margin
-    $\alpha / k - \delta$, generating pronounced multi-year
-    host–parasite oscillations.
+    Hudson (1992)** (*Journal of Animal Ecology* 61:487–498) — assumed,
+    following empirical evidence such as Crofton (1971), that helminth
+    burdens follow overdispersed negative-binomial distributions
+    parameterised by clumping parameter $k > 0$, and showed how
+    aggregation governs host–parasite regulation and stability. Strong
+    aggregation (small $k$) concentrates parasite-induced host mortality
+    in a tiny fraction of heavily infected hosts, stabilising
+    host–parasite coexistence when $k$ is moderate yet preventing
+    parasites from regulating exponentially growing hosts altogether
+    when clumping $(k + 1) / k$ exceeds the parasite’s net reproductive
+    margin. Adding parasite-induced fecundity reduction $\delta > 0$ (as
+    in *Trichostrongylus tenuis* in Scottish red grouse) erodes the
+    stability margin $\alpha / k - \delta$, generating pronounced
+    multi-year host–parasite oscillations.
 2.  **Unimodal thermal performance and climate-driven $R_0(T)$** —
     **Mordecai et al. (2013)** (*Ecology Letters* 16:22–30) and
     **Mordecai et al. (2017)** (*PLoS Neglected Tropical Diseases*

@@ -2,16 +2,19 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
+  <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Simon Frost" />
   <title>Multi-Host Next-Generation Matrices, Dilution vs. Amplification, and Seasonal Floquet R0</title>
   <style>
 
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 
 ul.task-list[class]{list-style: none;}
@@ -148,10 +151,14 @@ abundance or host aggregation. Three foundational mathematical
 frameworks govern invasion and control in such communities:</p>
 <ol type="1">
 <li><strong>Next-Generation Matrix (NGM) and Type-Reproduction
-Numbers</strong> — developed by <strong>Diekmann, Heesterbeek &amp;
-Roberts (2010)</strong> and <strong>Roberts &amp; Heesterbeek
-(2003)</strong> — separate new infections (<code>F</code>) from
-transitions and removals (<code>V</code>) to compute community
+Numbers</strong> — introduced by <strong>Diekmann, Heesterbeek &amp;
+Metz (1990)</strong>, with the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+decomposition of <strong>van den Driessche &amp; Watmough
+(2002)</strong>, <strong>Diekmann, Heesterbeek &amp; Roberts
+(2010)</strong>, and type-reproduction numbers of <strong>Roberts &amp;
+Heesterbeek (2003)</strong> — separate new infections (<code>F</code>)
+from transitions and removals (<code>V</code>) to compute community
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>0</mn></msub><mo>=</mo><mi>ρ</mi><mo stretchy="false" form="prefix">(</mo><mi>F</mi><msup><mi>V</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_0 = \rho(F V^{-1})</annotation></semantics></math>
 and the targeted type-reproduction number
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>i</mi></msub><mo>=</mo><mi>ρ</mi><mo stretchy="false" form="prefix">(</mo><mi>P</mi><mi>K</mi><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>P</mi><mo stretchy="false" form="postfix">)</mo><mi>K</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">T_i = \rho(P K (I - (I - P) K)^{-1})</annotation></semantics></math>,
@@ -521,7 +528,9 @@ number
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mn>0</mn><mtext mathvariant="normal">Floquet</mtext></msubsup><annotation encoding="application/x-tex">R_0^{\text{Floquet}}</annotation></semantics></math>
 exceeds
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mn>0</mn></msub><annotation encoding="application/x-tex">\bar{R}_0</annotation></semantics></math>
-substantially — and crosses the invasion threshold
+(by up to ~8% here at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>=</mo><mn>0.95</mn></mrow><annotation encoding="application/x-tex">\epsilon = 0.95</annotation></semantics></math>)
+— and crosses the invasion threshold
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>0</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R_0 = 1</annotation></semantics></math>
 even when
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mn>0</mn></msub><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\bar{R}_0 &lt; 1</annotation></semantics></math>!</p>
@@ -633,8 +642,14 @@ across the entire amplitude range, once seasonal forcing exceeds
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>≈</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">\epsilon \approx 0.7</annotation></semantics></math>,
 the exact Floquet
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
-crosses cleanly above
+crosses above
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1.0</mn><annotation encoding="application/x-tex">1.0</annotation></semantics></math>
+(time-averaging underestimates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
+by up to ~8% here, enough to hide an outbreak when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mn>0</mn></msub><mo>=</mo><mn>0.96</mn></mrow><annotation encoding="application/x-tex">\bar{R}_0 = 0.96</annotation></semantics></math>
+is just below
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>)
 (with disease-free monodromy spectral radius
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">(</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>;</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\rho(\Phi(T; 1)) &gt; 1</annotation></semantics></math>),
 demonstrating why naive time-averaging severely underestimates seasonal

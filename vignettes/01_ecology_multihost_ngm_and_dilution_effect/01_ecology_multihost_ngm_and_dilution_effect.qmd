@@ -12,7 +12,7 @@ abundances, and contact structures differ dramatically, and many experience stro
 forcing in vector abundance or host aggregation. Three foundational mathematical frameworks
 govern invasion and control in such communities:
 
-1. **Next-Generation Matrix (NGM) and Type-Reproduction Numbers** — developed by
+1. **Next-Generation Matrix (NGM) and Type-Reproduction Numbers** —
    introduced by **Diekmann, Heesterbeek & Metz (1990)**, with the $F$–$V$ decomposition of
    **van den Driessche & Watmough (2002)**, **Diekmann, Heesterbeek & Roberts (2010)**, and
    type-reproduction numbers of **Roberts & Heesterbeek (2003)** —

@@ -19,11 +19,13 @@ aggregation. Three foundational mathematical frameworks govern invasion
 and control in such communities:
 
 1.  **Next-Generation Matrix (NGM) and Type-Reproduction Numbers** —
-    developed by **Diekmann, Heesterbeek & Roberts (2010)** and
-    **Roberts & Heesterbeek (2003)** — separate new infections (`F`)
-    from transitions and removals (`V`) to compute community
-    $R_0 = \rho(F V^{-1})$ and the targeted type-reproduction number
-    $T_i = \rho(P K (I - (I - P) K)^{-1})$, which gives the exact
+    introduced by **Diekmann, Heesterbeek & Metz (1990)**, with the
+    $F$–$V$ decomposition of **van den Driessche & Watmough (2002)**,
+    **Diekmann, Heesterbeek & Roberts (2010)**, and type-reproduction
+    numbers of **Roberts & Heesterbeek (2003)** — separate new
+    infections (`F`) from transitions and removals (`V`) to compute
+    community $R_0 = \rho(F V^{-1})$ and the targeted type-reproduction
+    number $T_i = \rho(P K (I - (I - P) K)^{-1})$, which gives the exact
     critical control coverage $p_c = 1 - 1 / T_i$ required when
     interventions can reach only a single reservoir host.
 2.  **Dilution versus Amplification Effects** — synthesised by **Dobson
@@ -280,8 +282,9 @@ when generation times are shorter than one year (such as
 mosquito/sandfly mortality $\mu_v = 36\text{ yr}^{-1}$, lifespan ~10
 days, and host recovery $r_h = 12\text{ yr}^{-1}$, mean infectious
 period ~1 month), the true periodic basic reproduction number
-$R_0^{\text{Floquet}}$ exceeds $\bar{R}_0$ substantially — and crosses
-the invasion threshold $R_0 = 1$ even when $\bar{R}_0 < 1$!
+$R_0^{\text{Floquet}}$ exceeds $\bar{R}_0$ (by up to ~8% here at
+$\epsilon = 0.95$) — and crosses the invasion threshold $R_0 = 1$ even
+when $\bar{R}_0 < 1$!
 
 We sweep seasonal amplitude $\epsilon \in [0, 0.95]$ in a sub-threshold
 time-averaged system ($\bar{R}_0 = 0.96 < 1$):
@@ -340,9 +343,11 @@ png_figure(plt_fl)
 Look at that transition: although the time-averaged reproduction number
 sits safely below unity at $\bar{R}_0 = 0.96$ across the entire
 amplitude range, once seasonal forcing exceeds $\epsilon \approx 0.7$,
-the exact Floquet $R_0$ crosses cleanly above $1.0$ (with disease-free
-monodromy spectral radius $\rho(\Phi(T; 1)) > 1$), demonstrating why
-naive time-averaging severely underestimates seasonal outbreak risk.
+the exact Floquet $R_0$ crosses above $1.0$ (time-averaging
+underestimates $R_0$ by up to ~8% here, enough to hide an outbreak when
+$\bar{R}_0 = 0.96$ is just below $1$) (with disease-free monodromy
+spectral radius $\rho(\Phi(T; 1)) > 1$), demonstrating why naive
+time-averaging severely underestimates seasonal outbreak risk.
 
 ## References
 

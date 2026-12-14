@@ -1,25 +1,32 @@
 # WildlifeEpidemiology.jl
 
 Wildlife disease ecology and epidemiological modelling in Julia 1.13: thermal performance
-curves and climate-driven $R_0(T)$, Next-Generation Matrix / type-reproduction / seasonal
-Floquet $R_0$, multi-host and environmental-pool transmission, Anderson–May macroparasite
-dynamics, Ross–Macdonald vector-borne and Chronic Wasting Disease (CWD) environmental-prion
-models, two-pathogen coinfection, and contact-network ODE & Gillespie SSA epidemics.
+curves, thermal mismatch, and climate-driven $R_0(T)$, Next-Generation Matrix /
+type-reproduction / seasonal Floquet $R_0$, multi-host, environmental-pool, and
+host–symbiont probiotic biocontrol transmission, Anderson–May macroparasite dynamics,
+Ross–Macdonald vector-borne and Chronic Wasting Disease (CWD) environmental-prion models,
+two-pathogen coinfection, contact-network ODE & Gillespie SSA epidemics, and a SciML ODE
+bridge.
 
 ## Features
 
-- **Thermal Performance Curves (TPCs) & climate-driven $R_0(T)$** (Brière et al. 1999;
-  Schoolfield et al. 1981; Mordecai et al. 2013, 2017): `BriereTPC`, `QuadraticTPC`,
-  `GaussianTPC`, `SharpeSchoolfieldTPC`, exact analytical `tpc_optimum`,
-  `tpc_thermal_breadth`, `ForwardDiff`-based `tpc_derivative`, and `thermal_r0_curve`.
+- **Thermal Performance Curves (TPCs), thermal mismatch & climate-driven $R_0(T)$**
+  (Brière et al. 1999; Schoolfield et al. 1981; Mordecai et al. 2013, 2017): `BriereTPC`,
+  `QuadraticTPC`, `GaussianTPC`, `SharpeSchoolfieldTPC`, exact analytical `tpc_optimum`,
+  `tpc_thermal_breadth`, `ForwardDiff`-based `tpc_derivative`, `thermal_r0_curve`,
+  `thermal_mismatch`, and `thermal_mismatch_curve`.
 - **Next-Generation Matrix, Type-Reproduction & Seasonal Floquet $R_0$** (Diekmann,
-  Heesterbeek & Roberts 2010; Roberts & Heesterbeek 2003; Bacaër & Guernaoui 2006; Wang &
-  Zhao 2008): `next_generation_matrix`, `type_reproduction_number`, `seasonal_floquet_r0`,
+  Heesterbeek & Metz 1990; van den Driessche & Watmough 2002; Diekmann, Heesterbeek &
+  Roberts 2010; Roberts & Heesterbeek 2003; Bacaër & Guernaoui 2006; Wang & Zhao 2008):
+  `next_generation_matrix`, `type_reproduction_number`, `seasonal_floquet_r0`,
   `critical_vaccination_fraction`, and `critical_culling_threshold`.
-- **Multi-host & environmental-pool transmission** (Dobson 2004; Keesing et al. 2006; Tien
-  & Earn 2010): `MultiHostEnvModel` (arbitrary $m$ host species, `:SIR`/`:SEIR`/`:SIRS`,
-  density- vs. frequency-dependent transmission, environmental shedding/decay pool $W$),
-  `simulate_multihost`, `multihost_ngm`, and `dilution_effect_sweep`.
+- **Multi-host, environmental-pool & host–symbiont transmission** (Dobson 2004; Keesing et
+  al. 2006; Tien & Earn 2010): `MultiHostEnvModel` (arbitrary $m$ host species,
+  `:SIR`/`:SEIR`/`:SIRS`, density- vs. frequency-dependent transmission, environmental
+  shedding/decay pool $W$, `PulseEvent` interventions), `simulate_multihost`,
+  `multihost_ngm`, `multihost_floquet_r0`, `dilution_effect_sweep`, plus protective
+  microbiome / probiotic biocontrol via `SymbiontHostModel`, `symbiont_invasion_r0`, and
+  `simulate_symbiont_host`.
 - **Macroparasite dynamics** (Anderson & May 1978; Dobson & Hudson 1992):
   `AndersonMayMacroparasiteModel` (2D `(H, M)` and 3D `(H, M, L)` negative-binomial
   aggregation $k$, parasite-induced mortality $\alpha$, fecundity reduction $\delta$),
@@ -27,20 +34,22 @@ models, two-pathogen coinfection, and contact-network ODE & Gillespie SSA epidem
   and `simulate_macroparasite`.
 - **Vector-borne & CWD environmental-prion dynamics** (Ross 1911; Macdonald 1957; Miller et
   al. 2006; Almberg et al. 2011): single/multi-host `RossMacdonaldModel`
-  (`vectorial_capacity`, `ross_macdonald_r0`, `ross_macdonald_at_temperature`,
-  `simulate_ross_macdonald`) and `CWDPrionModel` (`cwd_dfe`, `cwd_ngm`, `simulate_cwd`).
+  (`vectorial_capacity`, `ross_macdonald_r0`, `ross_macdonald_ngm`,
+  `ross_macdonald_at_temperature`, `simulate_ross_macdonald`) and `CWDPrionModel`
+  (`cwd_dfe`, `cwd_ngm`, `simulate_cwd`).
 - **Two-pathogen coinfection & contact-network epidemics**: `CoinfectionModel` (`:SIS` and
   `:SIR` with cross-immunity/facilitation $\sigma_{12}, \sigma_{21}$, mortality synergy,
-  exact `coinfection_invasion_r0`) and `NetworkEpidemicModel` (`Graphs.jl` contact graphs,
+  `coinfection_r0`, `coinfection_resident_equilibrium`, exact `coinfection_invasion_r0`,
+  and `simulate_coinfection`) and `NetworkEpidemicModel` (`Graphs.jl` contact graphs,
   spectral threshold `network_epidemic_threshold`, NIMFA ODEs `simulate_network_ode`, and
   exact seeded continuous-time Gillespie SSA `simulate_network_ssa`).
 - **Disease management interventions & ecosystem extensions (weak dependencies)**:
   `VaccinationAction`, `CullingAction`, `BiosecurityAction`, `TreatmentAction`,
   `CompositeDiseaseAction`, `DiseaseManagementProblem`, and optional extensions for
   `ResilienceCore.jl` (`linearise`, `derivation_events`, `derivation_ledger`),
-  `SciMLBase.jl` (`epidemic_ode_problem`), `DecisionAnalysis.jl`
-  (`disease_decision_problem`), and `EcologicalMonitoring.jl`
-  (`sentinel_surveillance_channel`).
+  `SciMLBase.jl` (`epidemic_ode_problem` lowering all six compartmental/network models to
+  `SciMLBase.ODEProblem`), `DecisionAnalysis.jl` (`disease_decision_problem`), and
+  `EcologicalMonitoring.jl` (`sentinel_surveillance_channel`).
 
 ## Quick start
 
@@ -83,8 +92,8 @@ curve = thermal_r0_curve(
 
 ## Case studies and validation
 
-Three rendered Quarto case studies live under `vignettes/` (`.qmd`, `.md`, `.html`, `.pdf`)
-and are synced into the Documenter manual (`docs/src/tutorials/`):
+Four rendered Quarto case studies live under `vignettes/` and are synced into the
+Documenter manual (`docs/src/tutorials/`):
 
 1. `01_ecology_multihost_ngm_and_dilution_effect`: Roberts & Heesterbeek (2003)
    type-reproduction targeting, Keesing et al. (2006) dilution vs. amplification sweep, and
@@ -96,6 +105,10 @@ and are synced into the Documenter manual (`docs/src/tutorials/`):
    environmental-prion persistence and contact-network Gillespie SSA outbreaks wired live
    into `ResilienceCore.linearise`, `EcologicalMonitoring.ObservationChannel` sentinel
    surveillance, and `DecisionAnalysis.DecisionProblem` EVSI management evaluation.
+4. `04_coinfection_vector_symbiont_and_thermal`: two-pathogen coinfection invasion
+   thresholds, multi-host Ross–Macdonald vector-borne NGM and elasticities, host–symbiont
+   probiotic biocontrol under pathogen–probiotic thermal mismatch, and the `SciMLBase`
+   `epidemic_ode_problem` bridge.
 
 Cross-language validation against R `rTPC 1.1.0`, R `deSolve 1.42`, R `igraph 2.3.4`, and
 Python `numpy 2.0.2` / `scipy 1.13.1` is documented in
