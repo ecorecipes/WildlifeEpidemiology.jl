@@ -455,7 +455,13 @@ function with_parameters(model::MultiHostEnvModel, θ::NamedTuple)
         has_environment = model.has_environment,
         initial_state = get(θ, :initial_state, model.initial_state),
         beta_fn = get(θ, :beta_fn, model.beta_fn),
-        env_decay_fn = get(θ, :env_decay_fn, model.env_decay_fn)
+        env_decay_fn = get(θ, :env_decay_fn, model.env_decay_fn),
+        host_demography = get(θ, :host_demography, model.host_demography),
+        intrinsic_growth = get(θ, :intrinsic_growth, model.intrinsic_growth),
+        carrying_capacity = get(θ, :carrying_capacity, model.carrying_capacity),
+        allee_threshold = get(θ, :allee_threshold, model.allee_threshold),
+        allee_a = get(θ, :allee_a, model.allee_a),
+        allee_h = get(θ, :allee_h, model.allee_h)
     )
 end
 
@@ -1487,8 +1493,31 @@ end
 function Base.show(io::IO, m::MultiHostEnvModel)
     return print(
         io, "MultiHostEnvModel(", length(m.species_names), " species, :",
-        m.compartment_type, ", :", m.transmission_mode, ", env=",
-        m.has_environment, ")"
+        m.compartment_type, ", :", m.transmission_mode,
+        m.host_demography === :logistic ? ", :logistic" : "",
+        ", env=", m.has_environment, ")"
+    )
+end
+
+function Base.show(io::IO, ::MIME"text/plain", d::ApparentCompetitionDiagnostic)
+    println(
+        io, "ApparentCompetitionDiagnostic(:", d.reservoir_species, " -> :",
+        d.vulnerable_species, ", risk=:", d.risk_classification, ")"
+    )
+    println(
+        io, "  vulnerable density: ", _fmt_epi(d.baseline_vulnerable_density),
+        " -> ", _fmt_epi(d.cooccurring_vulnerable_density),
+        " (suppression=", round(100.0 * d.indirect_suppression; digits = 1), "%)"
+    )
+    println(
+        io, "  R0 amplification:   ", _fmt_epi(d.baseline_r0),
+        " -> ", _fmt_epi(d.community_r0),
+        " (ratio=", _fmt_epi(d.reservoir_amplification_ratio), ")"
+    )
+    return print(
+        io, "  apparent_extinction=", d.apparent_extinction,
+        ", below_allee=", d.below_allee_threshold,
+        ", sign_dual_inversion_risk=", d.sign_dual_inversion_risk
     )
 end
 

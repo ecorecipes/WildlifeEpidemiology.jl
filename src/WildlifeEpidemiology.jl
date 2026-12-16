@@ -17,12 +17,14 @@ Provides:
   [`seasonal_floquet_r0`](@ref), [`critical_vaccination_fraction`](@ref), and
   [`critical_culling_threshold`](@ref).
 - **Multi-host, environmental-pool & host–symbiont transmission** (Dobson 2004; Keesing et
-  al. 2006; Tien & Earn 2010): [`MultiHostEnvModel`](@ref), [`MultiHostSimulation`](@ref),
-  [`PulseEvent`](@ref), [`multihost_dfe`](@ref), [`multihost_rhs`](@ref),
-  [`simulate_multihost`](@ref), [`multihost_ngm`](@ref), [`multihost_floquet_r0`](@ref),
-  [`dilution_effect_sweep`](@ref), [`SymbiontHostModel`](@ref),
-  [`SymbiontHostSimulation`](@ref), [`simulate_symbiont_host`](@ref), and
-  [`symbiont_invasion_r0`](@ref).
+  al. 2006; Tien & Earn 2010; Holt 1977): [`MultiHostEnvModel`](@ref) (supporting both
+  `:constant` recruitment and `:logistic` + Allee host demography),
+  [`MultiHostSimulation`](@ref), [`PulseEvent`](@ref), [`multihost_dfe`](@ref),
+  [`multihost_rhs`](@ref), [`simulate_multihost`](@ref), [`multihost_ngm`](@ref),
+  [`multihost_floquet_r0`](@ref), [`dilution_effect_sweep`](@ref),
+  [`ApparentCompetitionDiagnostic`](@ref), [`apparent_competition_diagnostic`](@ref),
+  [`SymbiontHostModel`](@ref), [`SymbiontHostSimulation`](@ref),
+  [`simulate_symbiont_host`](@ref), and [`symbiont_invasion_r0`](@ref).
 - **Anderson & May (1978) macroparasite host–parasite dynamics**:
   [`AndersonMayMacroparasiteModel`](@ref), [`macroparasite_r0`](@ref),
   [`macroparasite_thresholds`](@ref), [`macroparasite_burden_distribution`](@ref),
@@ -82,8 +84,9 @@ export NextGenerationMatrix, TypeReproductionResult, SeasonalFloquetResult,
 
 # Multi-host, environmental-pool, pulsed interventions & host-symbiont transmission
 export PulseEvent, MultiHostEnvModel, MultiHostSimulation, DilutionSweepResult,
+    ApparentCompetitionDiagnostic,
     multihost_dfe, multihost_rhs, simulate_multihost, multihost_ngm,
-    multihost_floquet_r0, dilution_effect_sweep
+    multihost_floquet_r0, dilution_effect_sweep, apparent_competition_diagnostic
 export SymbiontHostModel, SymbiontHostSimulation, simulate_symbiont_host,
     symbiont_invasion_r0
 
